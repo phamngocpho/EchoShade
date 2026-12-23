@@ -11,6 +11,8 @@ namespace EchoShade
     {
         public NhipBrain brain;
         public Renderer eyeRenderer;
+        [Tooltip("Material slot index for the glowing lens (0 = default, 1 = Mat_NhipEye_Lens).")]
+        public int eyeMaterialIndex = 0;
         public Transform lookPivot;
         [Tooltip("Pupil o phia -Z cua mat (prefab NhipTower) => dao huong.")]
         public bool pupilOnNegZ = false;
@@ -27,7 +29,12 @@ namespace EchoShade
         void Start()
         {
             if (!brain) brain = NhipBrain.Instance;
-            if (eyeRenderer) _mat = eyeRenderer.material;
+            if (eyeRenderer)
+            {
+                var mats = eyeRenderer.materials;
+                if (mats != null && mats.Length > 0)
+                    _mat = mats[Mathf.Clamp(eyeMaterialIndex, 0, mats.Length - 1)];
+            }
             if (lookPivot) _scale0 = lookPivot.localScale;
         }
 

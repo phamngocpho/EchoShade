@@ -16928,7 +16928,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
 --- !u!23 &1243537409 stripped
 MeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 8975990966701862534, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
+  m_CorrespondingSourceObject: {fileID: 2480906146633031003, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
   m_PrefabInstance: {fileID: 1243537407}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &1243537410 stripped
@@ -16950,6 +16950,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EchoShade.NhipEyeView
   brain: {fileID: 1102933037}
   eyeRenderer: {fileID: 1243537409}
+  eyeMaterialIndex: 1
   lookPivot: {fileID: 1243537408}
   pupilOnNegZ: 1
   lookAtGhost: 1
@@ -18215,6 +18216,13 @@ MonoBehaviour:
   pickRadius: 1.3
   holdOffset: {x: 0.45, y: 0.05, z: -0.3}
   placeDistance: 1
+  attachToRightHand: 1
+  usePickupAnimation: 1
+  grabNormalizedTime: 0.48
+  grabFallbackTimeout: 0.75
+  handLocalOffset: {x: 0, y: 0, z: 0}
+  twoHandCarryOffset: {x: 0.14, y: 0.02, z: 0}
+  followHandsWhenCarrying: 1
 --- !u!143 &1320204740
 CharacterController:
   m_ObjectHideFlags: 0
@@ -23222,6 +23230,10 @@ MonoBehaviour:
   startState: 2
   pickable: 1
   vaultable: 1
+  gripLocalOffset: {x: 0, y: 0, z: 0}
+  gripLocalEuler: {x: 0, y: 0, z: 0}
+  carryTwoHanded: 1
+  heldScaleFactor: 0.52
 --- !u!1 &1600548400
 GameObject:
   m_ObjectHideFlags: 0
@@ -24166,6 +24178,8 @@ MonoBehaviour:
   hintText: {fileID: 893034273}
   fragmentText: {fileID: 0}
   fragmentColor: {r: 0.62, g: 0.85, b: 1, a: 1}
+  levelTimeText: {fileID: 0}
+  totalTimeText: {fileID: 0}
   objective: "C\u1EEDa x\u01B0\u1EDFng (G12) ch\u1EC9 m\u1EDF khi c\xF3 ng\u01B0\u1EDDi
     \u0111\u1EE9ng tr\xEAn b\xE0n \u0111\u1EA1p c\u1EA3m bi\u1EBFn (G7,5\u20138,8).
     H\xE3y \u0111\u1EC3 \u1EA2nh v\u1ECDng \u0111\u1EE9ng thay anh."

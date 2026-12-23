@@ -39,6 +39,8 @@ namespace EchoShade
         public Transform tether;   // day noi cang voi ray (scale theo do cao)
         public Transform eye;
         public Renderer eyeRenderer;
+        [Tooltip("Chi so material cua trong kinh tren eyeRenderer (0 = mac dinh, 1 = Mat_NhipEye_Lens).")]
+        public int eyeMaterialIndex = 0;
         public Renderer[] tintRenderers;
 
         [Header("Path")]
@@ -68,7 +70,12 @@ namespace EchoShade
 
         void Awake()
         {
-            if (eyeRenderer) _eyeMat = eyeRenderer.material;
+            if (eyeRenderer)
+            {
+                var mats = eyeRenderer.materials;
+                int idx = Mathf.Clamp(eyeMaterialIndex, 0, mats.Length - 1);
+                _eyeMat = mats[idx];
+            }
             if (tintRenderers != null)
             {
                 _tintMats = new Material[tintRenderers.Length];
