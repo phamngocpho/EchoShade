@@ -8,7 +8,9 @@ namespace EchoShade
     /// Khi dung yen: cho animation Pickup_OneKnee toi frame tay cham dat (u = grabNormalizedTime) roi gan vao RightHand.
     /// Neu nguoi choi ngat giua chung (di / doi lan / nhay / thoat state Pickup): gan vat tuc thi len tay luon
     /// (khong hut vat tu xa, khong pha luong SimDriver). Rieng khi Respawn/OnDisable: huy khong gan.
+    /// Chay sau KhangAnimator (order 50) de doc vi tri xuong tay phai moi nhat.
     /// </summary>
+    [DefaultExecutionOrder(60)]
     [RequireComponent(typeof(KhangController))]
     public class KhangInteractor : MonoBehaviour
     {
@@ -33,17 +35,23 @@ namespace EchoShade
         /// </summary>
         public static event System.Func<bool> InteractOverride;
 
+        /// <summary>Khi true, he thong khac (vd: CableCrossing) dang tu dieu khien vi tri/goc vat cam.</summary>
+        public bool ExternalHoldPose { get; set; }
+
         public HoldableItem Held { get; private set; }
         public bool IsPickingUp => _pickupRoutine != null;
 
         KhangController _khang;
         KhangAnimator _animator;
+        Transform _rightHand;
         Coroutine _pickupRoutine;
 
         void Awake()
         {
             _khang = GetComponent<KhangController>();
             _animator = GetComponentInChildren<KhangAnimator>(true);
+            var anim = GetComponentInChildren<Animator>();
+            if (anim && anim.isHuman) _rightHand = anim.GetBoneTransform(HumanBodyBones.RightHand);
         }
 
         void Start()
@@ -67,13 +75,13 @@ namespace EchoShade
 
         void LateUpdate()
         {
-            // Vat dang cam nam truoc nguc / ben hong Khang, doi ben theo huong mat (chi ap dung khi parent la root Khang).
-            if (!Held || Held.transform.parent != transform) return;
+            if (!Held || ExternalHoldPose || Held.transform.parent != transform) return;
+            float f = _khang.Facing >= 0f ? 1f : -1f;
 
             if (Held.carryTwoHanded && followHandsWhenCarrying && _animator)
             {
                 Transform lh = _animator.LeftHand;
-                Transform rh = _animator.RightHand;
+                Transform rh = _animator.RightHand ? _animator.RightHand : _rightHand;
                 if (lh && rh)
                 {
                     Vector3 midWorld = (lh.position + rh.position) * 0.5f;
@@ -81,7 +89,6 @@ namespace EchoShade
                     Vector3 targetWorld = midWorld + fwd * twoHandCarryOffset.x + Vector3.up * twoHandCarryOffset.y + Vector3.forward * twoHandCarryOffset.z;
                     Held.transform.position = targetWorld;
 
-                    // Subtle natural tilt/sway derived from hand line & chest movement
                     Vector3 handSide = lh.position - rh.position;
                     Vector3 up = Vector3.up;
                     if (handSide.sqrMagnitude > 0.0001f)
@@ -98,8 +105,21 @@ namespace EchoShade
                 }
             }
 
-            Vector3 off = Held.carryTwoHanded ? twoHandCarryOffset : holdOffset;
-            Held.transform.localPosition = new Vector3(off.x * _khang.Facing, off.y, off.z);
+            if (Held.attachToRightHand && _rightHand)
+            {
+                Quaternion rot = f >= 0f
+                    ? Quaternion.Euler(Held.heldLocalEuler)
+                    : Quaternion.Euler(Held.heldLocalEuler.x, Held.heldLocalEuler.y + 180f, Held.heldLocalEuler.z);
+                Held.transform.rotation = rot;
+                Vector3 gripOffset = rot * Held.heldLocalOffset;
+                Held.transform.position = _rightHand.position - gripOffset;
+            }
+            else
+            {
+                Vector3 off = Held.carryTwoHanded ? twoHandCarryOffset : holdOffset;
+                Held.transform.localPosition = new Vector3(off.x * f, off.y, off.z);
+                Held.transform.localRotation = Quaternion.identity;
+            }
         }
 
         void Update()

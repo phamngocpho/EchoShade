@@ -43,6 +43,14 @@ namespace EchoShade
         [Tooltip("Ty le thu nho khi dang be 2 tay (tra ve scale goc khi dat xuong).")]
         [Range(0.4f, 1.2f)] public float heldScaleFactor = 0.85f;
 
+        [Header("Hold Pose (root-parented optional)")]
+        [Tooltip("Bat de vat bam vao xuong tay phai cua Khang thay vi holdOffset mac dinh tren hong.")]
+        public bool attachToRightHand = false;
+        [Tooltip("Lech tu tay cam cua vat den long ban tay (theo he toa do local cua Khang, Facing=+1).")]
+        public Vector3 heldLocalOffset = Vector3.zero;
+        [Tooltip("Goc xoay khi cam tren tay (Facing=+1).")]
+        public Vector3 heldLocalEuler = Vector3.zero;
+
         public ItemState State { get; private set; }
         /// <summary>Thoi gian man luc vat duoc Khang dat xuong lan cuoi (-1 = chua dat / dang o diem goc).</summary>
         public float AnchorTime { get; private set; } = -1f;
