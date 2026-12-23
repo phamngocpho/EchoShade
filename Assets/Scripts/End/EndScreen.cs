@@ -6,11 +6,7 @@ using TMPro;
 namespace EchoShade
 {
     /// <summary>
-    /// MAN KET (v2 muc 5). Ket duoc quyet dinh boi LUA CHON o Man 5 (GameFlow.EndingVong), khong boi so lan tua:
-    ///  - Ket Lang: Anh vong bi neo chan o G25. Thap tat tung vong, bong dung yen roi tan, toa tau treo ha xuong ray.
-    ///  - Ket Vong: Anh vong di het quy dao. Thap tat, thanh pho chay lai, mot Khang trong suot van buoc tren san thuong.
-    /// Hien: tong so lan tua, bac cao nhat, ten ket + bang "ket ban chua thay". Nut: Choi lai, Thoat.
-    /// Khong bao gio sua sharedMaterial (tranh lam ban asset).
+    /// MAN KET: typography tran, thien ve cam giac dien anh, cac the thong tin dung dung mau bien bao SignBoard/SignFrame.
     /// </summary>
     public class EndScreen : MonoBehaviour
     {
@@ -33,28 +29,191 @@ namespace EchoShade
         public string EndingName { get; private set; }
         public string EndingLine { get; private set; }
         public bool IsVong { get; private set; }
-        /// <summary>v3.1: dong thoai phu khi du 10 Manh nho (rong neu chua du).</summary>
         public string ExtraLine { get; private set; } = "";
 
         TMP_InputField _nameInput;
         TMP_Text _nameFeedback;
         int _activeRunNumber;
+        Image _quoteAccent;
+        RectTransform _statsCardRt;
 
         void Start()
         {
             var gf = GameFlow.Instance;
             bool vong = gf && gf.HasEnding ? gf.EndingVong : previewVong;
             _activeRunNumber = gf ? gf.CurrentRunNumber : 0;
+
+            var canvas = GetComponentInParent<Canvas>();
+            if (!canvas) canvas = FindAnyObjectByType<Canvas>();
+            if (canvas) StyleEndScreen(canvas.transform, vong);
+
             Show(gf ? gf.TotalRewinds : 0, gf ? gf.MaxTier : 0, vong);
+
             if (restartButton) restartButton.onClick.AddListener(Restart);
             if (quitButton) quitButton.onClick.AddListener(Quit);
             if (menuButton) menuButton.onClick.AddListener(() => GameFlow.Ensure().GoMenu());
 
-            var canvas = GetComponentInParent<Canvas>();
-            if (!canvas) canvas = FindAnyObjectByType<Canvas>();
             if (canvas) MetaPanelUI.AttachToCanvas(canvas, true);
             BuildNameInput();
             AchievementToastUI.Ensure();
+        }
+
+        public void BakeThemeInEditor()
+        {
+            var canvas = GetComponentInParent<Canvas>();
+            if (!canvas) canvas = FindAnyObjectByType<Canvas>();
+            if (!canvas) return;
+            StyleEndScreen(canvas.transform, previewVong);
+            Show(0, 0, previewVong);
+        }
+
+        void StyleEndScreen(Transform root, bool vong)
+        {
+            if (root.Find("EndDivider") && root.Find("QuoteBlock"))
+            {
+                _quoteAccent = root.Find("QuoteBlock/QuoteAccent")?.GetComponent<Image>();
+                _statsCardRt = root.Find("StatsCard") as RectTransform;
+                return;
+            }
+
+            var boldFont = EchoShadeUITheme.FindFont(true);
+            var regFont = EchoShadeUITheme.FindFont(false);
+            Color accent = vong ? EchoShadeUITheme.AmberPrimary : EchoShadeUITheme.CyanAccent;
+
+            EchoShadeUITheme.ReplaceLeftShadeWithGradient(root, "Shade", 0.66f, 0.88f);
+
+            // Stark title straight on dusk sky
+            if (titleText)
+            {
+                if (boldFont) titleText.font = boldFont;
+                titleText.fontSize = 84f;
+                titleText.color = EchoShadeUITheme.TextPrimary;
+                titleText.characterSpacing = 3f;
+                EchoShadeUITheme.AddTextShadow(titleText, 0.85f);
+                var tRt = titleText.rectTransform;
+                tRt.anchorMin = new Vector2(0f, 1f); tRt.anchorMax = new Vector2(0f, 1f);
+                tRt.pivot = new Vector2(0f, 1f);
+                tRt.anchoredPosition = new Vector2(88f, -84f);
+                tRt.sizeDelta = new Vector2(760f, 102f);
+            }
+
+            var div = EchoShadeUITheme.CreateDivider(root, "EndDivider", EchoShadeUITheme.Brass);
+            div.anchorMin = new Vector2(0f, 1f); div.anchorMax = new Vector2(0f, 1f);
+            div.pivot = new Vector2(0f, 0.5f);
+            div.anchoredPosition = new Vector2(92f, -192f);
+            div.sizeDelta = new Vector2(360f, 3f);
+
+            // Clean open quote block (vertical signal bar, NO heavy card box)
+            if (lineText)
+            {
+                var qGo = new GameObject("QuoteBlock", typeof(RectTransform));
+                qGo.transform.SetParent(root, false);
+                var qRt = (RectTransform)qGo.transform;
+                qRt.anchorMin = new Vector2(0f, 1f); qRt.anchorMax = new Vector2(0f, 1f);
+                qRt.pivot = new Vector2(0f, 1f);
+                qRt.anchoredPosition = new Vector2(92f, -220f);
+                qRt.sizeDelta = new Vector2(820f, 128f);
+
+                _quoteAccent = EchoShadeUITheme.CreateImage("QuoteAccent", qGo.transform, accent);
+                var qaRt = _quoteAccent.rectTransform;
+                qaRt.anchorMin = new Vector2(0f, 0f); qaRt.anchorMax = new Vector2(0f, 1f);
+                qaRt.pivot = new Vector2(0f, 0.5f);
+                qaRt.offsetMin = new Vector2(0f, 6f);
+                qaRt.offsetMax = new Vector2(4f, -6f);
+
+                lineText.transform.SetParent(qGo.transform, false);
+                EchoShadeUITheme.Stretch(lineText.rectTransform, 22f, 4f, 8f, 4f);
+                if (regFont) lineText.font = regFont;
+                lineText.fontSize = 25f;
+                lineText.color = EchoShadeUITheme.TextPrimary;
+                lineText.alignment = TextAlignmentOptions.MidlineLeft;
+                lineText.textWrappingMode = TextWrappingModes.Normal;
+                EchoShadeUITheme.AddTextShadow(lineText, 0.85f);
+            }
+
+            if (descText)
+            {
+                if (regFont) descText.font = regFont;
+                descText.fontSize = 20f;
+                descText.color = EchoShadeUITheme.TextMuted;
+                descText.lineSpacing = 8f;
+                EchoShadeUITheme.AddTextShadow(descText, 0.78f);
+                var dRt = descText.rectTransform;
+                dRt.anchorMin = new Vector2(0f, 1f); dRt.anchorMax = new Vector2(0f, 1f);
+                dRt.pivot = new Vector2(0f, 1f);
+                dRt.anchoredPosition = new Vector2(92f, -368f);
+                dRt.sizeDelta = new Vector2(820f, 102f);
+            }
+
+            // Sharp SignBoard/SignFrame stat strip
+            if (statsText)
+            {
+                var sCard = new GameObject("StatsCard", typeof(RectTransform), typeof(Image));
+                sCard.transform.SetParent(root, false);
+                _statsCardRt = (RectTransform)sCard.transform;
+                _statsCardRt.anchorMin = new Vector2(0f, 1f); _statsCardRt.anchorMax = new Vector2(0f, 1f);
+                _statsCardRt.pivot = new Vector2(0f, 1f);
+                _statsCardRt.anchoredPosition = new Vector2(92f, -490f);
+                _statsCardRt.sizeDelta = new Vector2(820f, 106f);
+                EchoShadeUITheme.ApplyPanel(sCard.GetComponent<Image>(), EchoShadeUITheme.GlassDark, EchoShadeUITheme.BrassSoft, true);
+
+                statsText.transform.SetParent(sCard.transform, false);
+                EchoShadeUITheme.Stretch(statsText.rectTransform, 24f, 10f, 24f, 10f);
+                if (regFont) statsText.font = regFont;
+                statsText.fontSize = 19.5f;
+                statsText.lineSpacing = 12f;
+                statsText.color = EchoShadeUITheme.TextPrimary;
+                statsText.alignment = TextAlignmentOptions.MidlineLeft;
+                statsText.textWrappingMode = TextWrappingModes.Normal;
+            }
+
+            if (unseenText)
+            {
+                var uGo = new GameObject("UnseenStrip", typeof(RectTransform), typeof(Image));
+                uGo.transform.SetParent(root, false);
+                var uRt = (RectTransform)uGo.transform;
+                uRt.anchorMin = new Vector2(0f, 1f); uRt.anchorMax = new Vector2(0f, 1f);
+                uRt.pivot = new Vector2(0f, 1f);
+                uRt.anchoredPosition = new Vector2(92f, -700f);
+                uRt.sizeDelta = new Vector2(820f, 68f);
+                EchoShadeUITheme.ApplyPanel(uGo.GetComponent<Image>(), new Color(0.10f, 0.12f, 0.17f, 0.85f), EchoShadeUITheme.Hairline);
+
+                var bar = EchoShadeUITheme.CreateImage("Bar", uGo.transform, EchoShadeUITheme.Brass);
+                bar.rectTransform.anchorMin = new Vector2(0f, 0f);
+                bar.rectTransform.anchorMax = new Vector2(0f, 1f);
+                bar.rectTransform.offsetMin = Vector2.zero;
+                bar.rectTransform.offsetMax = new Vector2(4f, 0f);
+
+                unseenText.transform.SetParent(uGo.transform, false);
+                EchoShadeUITheme.Stretch(unseenText.rectTransform, 20f, 8f, 18f, 8f);
+                if (regFont) unseenText.font = regFont;
+                unseenText.fontSize = 17f;
+                unseenText.color = EchoShadeUITheme.TextPrimary;
+                unseenText.alignment = TextAlignmentOptions.MidlineLeft;
+                unseenText.textWrappingMode = TextWrappingModes.Normal;
+            }
+
+            StyleActionButton(restartButton, new Vector2(92f, 84f), new Vector2(300f, 56f), UIBtnKind.Primary);
+            StyleActionButton(menuButton, new Vector2(410f, 84f), new Vector2(250f, 56f), UIBtnKind.Secondary);
+            StyleActionButton(quitButton, new Vector2(678f, 84f), new Vector2(234f, 56f), UIBtnKind.Ghost);
+        }
+
+        void StyleActionButton(Button btn, Vector2 pos, Vector2 size, UIBtnKind kind)
+        {
+            if (!btn) return;
+            var rt = (RectTransform)btn.transform;
+            rt.anchorMin = new Vector2(0f, 0f); rt.anchorMax = new Vector2(0f, 0f);
+            rt.pivot = new Vector2(0f, 0f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var lbl = btn.GetComponentInChildren<TMP_Text>(true);
+            if (lbl)
+            {
+                var boldF = EchoShadeUITheme.FindFont(true);
+                if (boldF) lbl.font = boldF;
+                lbl.alignment = TextAlignmentOptions.Center;
+            }
+            EchoShadeUITheme.ApplyButton(btn, kind, 20f);
         }
 
         public void Show(int rewinds, int maxTier, bool vong)
@@ -62,9 +221,17 @@ namespace EchoShade
             IsVong = vong;
             EndingName = vong ? VongName : LangName;
             EndingLine = vong ? VongLine : LangLine;
+            Color accent = vong ? EchoShadeUITheme.AmberPrimary : EchoShadeUITheme.CyanAccent;
+            if (_quoteAccent) _quoteAccent.color = accent;
+
             if (titleText) titleText.text = EndingName.ToUpperInvariant();
             ExtraLine = MemoryStore.AllCollected ? (vong ? VongAllLine : LangAllLine) : "";
-            if (lineText) lineText.text = "NHỊP: “" + EndingLine + "”" + (ExtraLine.Length > 0 ? "\n<size=85%><color=#9fd8ff>NHỊP: “" + ExtraLine + "”</color></size>" : "");
+            if (lineText)
+            {
+                string speakerCol = vong ? "#e08a32" : "#56b4c8";
+                lineText.text = $"<size=62%><color={speakerCol}><b>NHỊP</b></color></size>\n“{EndingLine}”"
+                    + (ExtraLine.Length > 0 ? $"\n<size=78%><color=#9fd8ff>“{ExtraLine}”</color></size>" : "");
+            }
             if (descText) descText.text = vong ? VongDesc : LangDesc;
 
             var gf = GameFlow.Instance;
@@ -77,11 +244,10 @@ namespace EchoShade
             if (statsText)
             {
                 statsText.textWrappingMode = TextWrappingModes.Normal;
-                statsText.fontSize = 21f;
+                statsText.fontSize = 19.5f;
                 statsText.text =
-                    $"<b>{runIdStr}</b>  ·  Hạng: <color=#f2c94c>{rankStr}</color>  ·  Kết: {EndingName}\n" +
-                    $"Thời gian: <color=#f2c94c>{LeaderboardService.FormatTime(runSec)}</color>   ·   Mảnh nhớ: {MemoryStore.Count}/{MemoryStore.Total}\n" +
-                    $"Tổng lần tua: {rewinds}   ·   Số lần chết: {deaths}   ·   Bậc NHỊP cao nhất: {maxTier}";
+                    $"<b><color=#ebc16b>{runIdStr}</color></b>   ·   Hạng: <b><color=#ebc16b>{rankStr}</color></b>   ·   Thời gian: <b><color=#ebc16b>{LeaderboardService.FormatTime(runSec)}</color></b>\n" +
+                    $"Mảnh nhớ: <color=#85cad8><b>{MemoryStore.Count}/{MemoryStore.Total}</b></color>   ·   Tổng lần tua: <b>{rewinds}</b>   ·   Số lần chết: <b>{deaths}</b>   ·   Bậc NHỊP max: <b>{maxTier}</b>";
             }
 
             if (langRoot) langRoot.SetActive(!vong);
@@ -90,102 +256,76 @@ namespace EchoShade
             {
                 bool seenL = PlayerPrefs.GetInt("ES_SeenLang", 0) == 1 || !vong;
                 bool seenV = PlayerPrefs.GetInt("ES_SeenVong", 0) == 1 || vong;
-                if (seenL && seenV) unseenText.text = "Kết bạn chưa thấy: không còn — bạn đã thấy cả hai kết.";
-                else if (!seenV) unseenText.text = "Kết bạn chưa thấy: <b>Kết Vọng</b> — ở tầng 2 Tháp Nhịp, đừng đặt thùng vào ô vàng; để Ảnh vọng đi hết đường.";
-                else unseenText.text = "Kết bạn chưa thấy: <b>Kết Lặng</b> — ở tầng 2 Tháp Nhịp, đặt thùng vào ô vàng G25 làn gần để chặn Ảnh vọng.";
+                if (seenL && seenV) unseenText.text = "Bạn đã khám phá cả hai kết cục của EchoShade.";
+                else if (!seenV) unseenText.text = "Kết chưa thấy: <b>Kết Vọng</b> — ở tầng 2 Tháp Nhịp, đừng đặt thùng vào ô vàng; để Ảnh vọng đi hết đường.";
+                else unseenText.text = "Kết chưa thấy: <b>Kết Lặng</b> — ở tầng 2 Tháp Nhịp, đặt thùng vào ô vàng G25 làn gần để chặn Ảnh vọng.";
             }
         }
 
         void BuildNameInput()
         {
-            if (!statsText || _nameInput) return;
-            var font = statsText.font ? statsText.font : AchievementToastUI.FindProjectFont();
-            var parent = statsText.transform.parent;
-            var sRt = (RectTransform)statsText.transform;
+            if (!_statsCardRt || _nameInput) return;
+            var regFont = EchoShadeUITheme.FindFont(false);
+            var boldFont = EchoShadeUITheme.FindFont(true);
+            var parent = _statsCardRt.parent;
 
             var rowGo = new GameObject("PlayerNameRow", typeof(RectTransform));
             rowGo.transform.SetParent(parent, false);
             var rRt = (RectTransform)rowGo.transform;
-            rRt.anchorMin = sRt.anchorMin;
-            rRt.anchorMax = sRt.anchorMax;
-            rRt.pivot = sRt.pivot;
-            rRt.anchoredPosition = sRt.anchoredPosition + new Vector2(0f, -74f);
-            rRt.sizeDelta = new Vector2(Mathf.Max(460f, sRt.sizeDelta.x), 44f);
+            rRt.anchorMin = new Vector2(0f, 1f); rRt.anchorMax = new Vector2(0f, 1f);
+            rRt.pivot = new Vector2(0f, 1f);
+            rRt.anchoredPosition = new Vector2(92f, -616f);
+            rRt.sizeDelta = new Vector2(820f, 50f);
 
-            // InputField background
             var inGo = new GameObject("NameInput", typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
             inGo.transform.SetParent(rowGo.transform, false);
             var inRt = (RectTransform)inGo.transform;
             inRt.anchorMin = new Vector2(0f, 0f);
-            inRt.anchorMax = new Vector2(0.72f, 1f);
+            inRt.anchorMax = new Vector2(0.76f, 1f);
             inRt.offsetMin = Vector2.zero;
-            inRt.offsetMax = new Vector2(-8f, 0f);
-            inGo.GetComponent<Image>().color = new Color(0.10f, 0.12f, 0.18f, 0.90f);
+            inRt.offsetMax = new Vector2(-10f, 0f);
+            EchoShadeUITheme.ApplyPanel(inGo.GetComponent<Image>(), EchoShadeUITheme.GlassDeep, EchoShadeUITheme.BrassSoft);
 
             var textArea = new GameObject("Text Area", typeof(RectTransform), typeof(RectMask2D));
             textArea.transform.SetParent(inGo.transform, false);
-            var taRt = (RectTransform)textArea.transform;
-            taRt.anchorMin = Vector2.zero; taRt.anchorMax = Vector2.one;
-            taRt.offsetMin = new Vector2(12f, 4f); taRt.offsetMax = new Vector2(-12f, -4f);
+            EchoShadeUITheme.Stretch((RectTransform)textArea.transform, 16f, 6f, 16f, 6f);
 
-            var phGo = new GameObject("Placeholder", typeof(RectTransform), typeof(TextMeshProUGUI));
-            phGo.transform.SetParent(textArea.transform, false);
-            var ph = phGo.GetComponent<TextMeshProUGUI>();
-            if (font) ph.font = font;
-            ph.fontSize = 18f;
-            ph.color = new Color(0.62f, 0.68f, 0.78f, 0.85f);
+            var ph = EchoShadeUITheme.CreateText("Placeholder", textArea.transform, regFont, 17.5f, FontStyles.Italic, EchoShadeUITheme.TextDim);
             ph.text = "Nhập tên lưu thành tích (bỏ trống = " + (_activeRunNumber > 0 ? LeaderboardService.FormatRunId(_activeRunNumber) : "Run#XXXX") + ")";
-            var phRt = (RectTransform)phGo.transform;
-            phRt.anchorMin = Vector2.zero; phRt.anchorMax = Vector2.one; phRt.offsetMin = Vector2.zero; phRt.offsetMax = Vector2.zero;
+            ph.alignment = TextAlignmentOptions.MidlineLeft;
+            EchoShadeUITheme.Stretch(ph.rectTransform, 0f);
 
-            var txGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI));
-            txGo.transform.SetParent(textArea.transform, false);
-            var tx = txGo.GetComponent<TextMeshProUGUI>();
-            if (font) tx.font = font;
-            tx.fontSize = 19f;
-            tx.color = Color.white;
-            var txRt = (RectTransform)txGo.transform;
-            txRt.anchorMin = Vector2.zero; txRt.anchorMax = Vector2.one; txRt.offsetMin = Vector2.zero; txRt.offsetMax = Vector2.zero;
+            var tx = EchoShadeUITheme.CreateText("Text", textArea.transform, regFont, 19f, FontStyles.Normal, EchoShadeUITheme.TextPrimary);
+            tx.alignment = TextAlignmentOptions.MidlineLeft;
+            EchoShadeUITheme.Stretch(tx.rectTransform, 0f);
 
             _nameInput = inGo.GetComponent<TMP_InputField>();
-            _nameInput.textViewport = taRt;
+            _nameInput.textViewport = (RectTransform)textArea.transform;
             _nameInput.textComponent = tx;
             _nameInput.placeholder = ph;
             _nameInput.characterLimit = 24;
 
-            // Save button
             var btnGo = new GameObject("SaveNameBtn", typeof(RectTransform), typeof(Image), typeof(Button));
             btnGo.transform.SetParent(rowGo.transform, false);
             var btnRt = (RectTransform)btnGo.transform;
-            btnRt.anchorMin = new Vector2(0.72f, 0f);
+            btnRt.anchorMin = new Vector2(0.76f, 0f);
             btnRt.anchorMax = new Vector2(1f, 1f);
             btnRt.offsetMin = Vector2.zero;
             btnRt.offsetMax = Vector2.zero;
-            btnGo.GetComponent<Image>().color = new Color(0.60f, 0.42f, 0.82f, 0.95f);
 
-            var bTxtGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
-            bTxtGo.transform.SetParent(btnGo.transform, false);
-            var bTxt = bTxtGo.GetComponent<TextMeshProUGUI>();
-            if (font) bTxt.font = font;
-            bTxt.fontSize = 18f;
-            bTxt.fontStyle = FontStyles.Bold;
-            bTxt.color = Color.white;
+            var bTxt = EchoShadeUITheme.CreateText("Label", btnGo.transform, boldFont, 18f, FontStyles.Bold, EchoShadeUITheme.TextDark);
             bTxt.text = "LƯU TÊN";
             bTxt.alignment = TextAlignmentOptions.Center;
-            var bTxtRt = (RectTransform)bTxtGo.transform;
-            bTxtRt.anchorMin = Vector2.zero; bTxtRt.anchorMax = Vector2.one; bTxtRt.offsetMin = Vector2.zero; bTxtRt.offsetMax = Vector2.zero;
+            EchoShadeUITheme.Stretch(bTxt.rectTransform, 6f);
 
-            btnGo.GetComponent<Button>().onClick.AddListener(SavePlayerName);
+            var saveBtn = btnGo.GetComponent<Button>();
+            EchoShadeUITheme.ApplyButton(saveBtn, UIBtnKind.Primary, 17.5f);
+            saveBtn.onClick.AddListener(SavePlayerName);
 
-            var fbGo = new GameObject("NameFeedback", typeof(RectTransform), typeof(TextMeshProUGUI));
-            fbGo.transform.SetParent(rowGo.transform, false);
-            _nameFeedback = fbGo.GetComponent<TextMeshProUGUI>();
-            if (font) _nameFeedback.font = font;
-            _nameFeedback.fontSize = 14f;
-            _nameFeedback.color = new Color(0.55f, 0.90f, 0.68f);
-            var fbRt = (RectTransform)fbGo.transform;
-            fbRt.anchorMin = new Vector2(0f, -0.55f); fbRt.anchorMax = new Vector2(1f, 0f);
-            fbRt.offsetMin = Vector2.zero; fbRt.offsetMax = Vector2.zero;
+            _nameFeedback = EchoShadeUITheme.CreateText("NameFeedback", rowGo.transform, regFont, 14f, FontStyles.Normal, new Color(0.62f, 0.86f, 0.68f));
+            var fbRt = _nameFeedback.rectTransform;
+            fbRt.anchorMin = new Vector2(0f, -0.48f); fbRt.anchorMax = new Vector2(1f, 0f);
+            fbRt.offsetMin = new Vector2(4f, 0f); fbRt.offsetMax = Vector2.zero;
             _nameFeedback.text = "";
         }
 
