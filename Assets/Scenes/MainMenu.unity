@@ -380,7 +380,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8032094420133620899, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 9
+      value: 8.04
       objectReference: {fileID: 0}
     - target: {fileID: 8032094420133620899, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
       propertyPath: m_LocalPosition.y
@@ -388,7 +388,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8032094420133620899, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 14
+      value: 7.9
       objectReference: {fileID: 0}
     - target: {fileID: 8032094420133620899, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
       propertyPath: m_LocalRotation.w
@@ -430,7 +430,10 @@ PrefabInstance:
     - {fileID: 8485926927345009824, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2025130493361225442, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1423443184}
   m_SourcePrefab: {fileID: 100100000, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
 --- !u!1 &31573744
 GameObject:
@@ -3819,7 +3822,7 @@ Light:
   m_BounceIntensity: 1
   m_ColorTemperature: 6570
   m_UseColorTemperature: 0
-  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_BoundingSphereOverride: {x: 7.3e-43, y: -7.7004295e-22, z: 4.5916e-41, w: -7.6998883e-22}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
   m_ForceVisible: 0
@@ -10210,6 +10213,36 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1419881057}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1423443182 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2025130493361225442, guid: f339f741ec3538e409d743bf69ad6238, type: 3}
+  m_PrefabInstance: {fileID: 30534935}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1423443184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1423443182}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fdff05b989504ee4db90a31253c32248, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EchoShade.NhipEyeMenuLook
+  maxYaw: 60
+  maxPitch: 35
+  followSpeed: 8
+  invertX: 0
+  invertY: 0
+  lensRenderer: {fileID: 0}
+  eyeMaterialIndex: 1
+  irisColor: {r: 0.35, g: 0.92, b: 1, a: 1}
+  idleIntensity: 2.8
+  blinkPeakIntensity: 5.5
+  blinkStepDuration: 0.08
+  fadeOutDuration: 0.45
+  fadeBackDelay: 1.6
 --- !u!1 &1426086276
 GameObject:
   m_ObjectHideFlags: 0
