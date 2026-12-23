@@ -4,7 +4,9 @@ namespace EchoShade
 {
     /// <summary>
     /// Phim E: nhat vat gan nhat (cung lan) hoac dat vat dang cam xuong truoc mat Khang.
+    /// Chay sau KhangAnimator (order 50) de doc vi tri xuong tay phai moi nhat.
     /// </summary>
+    [DefaultExecutionOrder(60)]
     [RequireComponent(typeof(KhangController))]
     public class KhangInteractor : MonoBehaviour
     {
@@ -17,16 +19,41 @@ namespace EchoShade
         /// </summary>
         public static event System.Func<bool> InteractOverride;
 
+        /// <summary>Khi true, he thong khac (vd: CableCrossing) dang tu dieu khien vi tri/goc vat cam.</summary>
+        public bool ExternalHoldPose { get; set; }
+
         public HoldableItem Held { get; private set; }
         KhangController _khang;
+        Transform _rightHand;
 
-        void Awake() { _khang = GetComponent<KhangController>(); }
+        void Awake()
+        {
+            _khang = GetComponent<KhangController>();
+            var anim = GetComponentInChildren<Animator>();
+            if (anim && anim.isHuman) _rightHand = anim.GetBoneTransform(HumanBodyBones.RightHand);
+        }
 
         void LateUpdate()
         {
-            // Vat dang cam nam ben hong / tay Khang, doi ben theo huong mat.
-            if (Held && Held.transform.parent == transform)
-                Held.transform.localPosition = new Vector3(holdOffset.x * _khang.Facing, holdOffset.y, holdOffset.z);
+            if (!Held || ExternalHoldPose || Held.transform.parent != transform) return;
+            float f = _khang.Facing >= 0f ? 1f : -1f;
+            if (Held.attachToRightHand && _rightHand)
+            {
+                // Giu nguyen parent la Khang de khong bi meo scale boi xuong rig,
+                // chi dat vi tri/goc world theo long ban tay phai.
+                Quaternion rot = f >= 0f
+                    ? Quaternion.Euler(Held.heldLocalEuler)
+                    : Quaternion.Euler(Held.heldLocalEuler.x, Held.heldLocalEuler.y + 180f, Held.heldLocalEuler.z);
+                Held.transform.rotation = rot;
+                Vector3 gripOffset = rot * Held.heldLocalOffset;
+                Held.transform.position = _rightHand.position - gripOffset;
+            }
+            else
+            {
+                // Vat dang cam nam ben hong / tay Khang (mac dinh cho thung go), doi ben theo huong mat.
+                Held.transform.localPosition = new Vector3(holdOffset.x * f, holdOffset.y, holdOffset.z);
+                Held.transform.localRotation = Quaternion.identity;
+            }
         }
 
         void Update()

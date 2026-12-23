@@ -33,6 +33,14 @@ namespace EchoShade
         [Tooltip("Vat neo co the dung de Khang nhay qua (Space sat vat).")]
         public bool vaultable = true;
 
+        [Header("Hold Pose (tuy chon)")]
+        [Tooltip("Bat de vat bam vao xuong tay phai cua Khang thay vi holdOffset mac dinh tren hong.")]
+        public bool attachToRightHand = false;
+        [Tooltip("Lech tu tay cam cua vat den long ban tay (theo he toa do local cua Khang, Facing=+1).")]
+        public Vector3 heldLocalOffset = Vector3.zero;
+        [Tooltip("Goc xoay khi cam tren tay (Facing=+1).")]
+        public Vector3 heldLocalEuler = Vector3.zero;
+
         public ItemState State { get; private set; }
         /// <summary>Thoi gian man luc vat duoc Khang dat xuong lan cuoi (-1 = chua dat / dang o diem goc).</summary>
         public float AnchorTime { get; private set; } = -1f;
