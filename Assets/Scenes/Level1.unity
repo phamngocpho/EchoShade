@@ -17335,7 +17335,7 @@ MonoBehaviour:
   startState: 0
   pickable: 1
   vaultable: 1
-  gripLocalOffset: {x: 0.36, y: 0, z: 0}
+  gripLocalOffset: {x: 0.24, y: 0, z: 0}
   gripLocalEuler: {x: 0, y: 0, z: 90}
   carryTwoHanded: 0
   heldScaleFactor: 0.85

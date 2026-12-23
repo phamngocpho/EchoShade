@@ -29,6 +29,10 @@ namespace EchoShade
         public float hookDropFromCable = 0.27f;
         [Tooltip("Khang treo duoi tam moc mot khoang Y nay (met).")]
         public float khangHangBelowHook = 1.0f;
+        [Tooltip("Dich X cua Khang so voi tam moc khi du (de 2 tay om dung can go thay vi lech ra ngoai).")]
+        public float khangHandleOffsetX = -0.14f;
+        [Tooltip("Day Z cua moc ra sau day cap (+Z vi camera o -Z) de day cap che mot phan long cong moc.")]
+        public float hookBehindCableZ = 0.045f;
         [Tooltip("Thoi gian nghi ngan sau khi dap xuong mai de khong tu truot nguoc ngay.")]
         public float reenterCooldown = 0.45f;
 
@@ -100,6 +104,23 @@ namespace EchoShade
                 ? Quaternion.Euler(hookOnCableEuler)
                 : Quaternion.Euler(hookOnCableEuler.x, hookOnCableEuler.y + 180f, hookOnCableEuler.z);
 
+            // Save hook's original local transform so bone-parented hooks snap right back into Khang's hand on landing
+            Transform savedHookParent = requiredItem ? requiredItem.transform.parent : null;
+            Vector3 savedHookLocalPos = requiredItem ? requiredItem.transform.localPosition : Vector3.zero;
+            Quaternion savedHookLocalRot = requiredItem ? requiredItem.transform.localRotation : Quaternion.identity;
+
+            // Sample actual curved LineRenderer if present so the hook follows the visible sagging cable accurately
+            LineRenderer cableLine = cable ? cable.GetComponent<LineRenderer>() : null;
+            Vector3[] linePts = null;
+            if (cableLine && cableLine.positionCount >= 2)
+            {
+                linePts = new Vector3[cableLine.positionCount];
+                cableLine.GetPositions(linePts);
+                if (!cableLine.useWorldSpace)
+                    for (int i = 0; i < linePts.Length; i++)
+                        linePts[i] = cableLine.transform.TransformPoint(linePts[i]);
+            }
+
             float u = 0f;
             while (u < 1f)
             {
@@ -109,25 +130,43 @@ namespace EchoShade
 
                 // Moc treo thang len tren day cap va truot ngang qua hem
                 float hx = Mathf.Lerp(hookStartX, hookEndX, e);
-                float hy = cableY - hookDropFromCable - dip;
+                float sampleY = cableY - dip;
+                float sampleZ = cableZ;
+                if (linePts != null && SampleLineAtX(linePts, hx, out float ly, out float lz))
+                {
+                    sampleY = ly;
+                    sampleZ = lz;
+                }
+                float hy = sampleY - hookDropFromCable;
                 if (requiredItem)
                 {
-                    requiredItem.transform.position = new Vector3(hx, hy, cableZ);
+                    requiredItem.transform.position = new Vector3(hx, hy, sampleZ + hookBehindCableZ);
                     requiredItem.transform.rotation = hookRot;
                 }
 
-                // Khang treo ben duoi moc; chuyen muot tu mai -> treo -> dap xuong mai
+                // Khang treo ben duoi moc; chuyen muot tu mai -> treo dung can go -> dap xuong mai
                 float rideEnvelope = Mathf.Sin(u * Mathf.PI); // 0 o 2 dau, 1 o giua
-                float hangY = Mathf.Max(startPos.y, hy - khangHangBelowHook);
+                float blend = Mathf.Clamp01(rideEnvelope * 2.2f);
+                float hangY = hy - khangHangBelowHook;
+                float handleX = hx + (forward ? khangHandleOffsetX : -khangHandleOffsetX);
                 Vector3 kp = new Vector3(
-                    Mathf.Lerp(startPos.x, endPos.x, e),
-                    Mathf.Lerp(startPos.y, hangY, Mathf.Clamp01(rideEnvelope * 2.2f)),
-                    Mathf.Lerp(startPos.z, cableZ, Mathf.Clamp01(rideEnvelope * 2.2f))
+                    Mathf.Lerp(Mathf.Lerp(startPos.x, endPos.x, e), handleX, blend),
+                    Mathf.Lerp(startPos.y, hangY, blend),
+                    Mathf.Lerp(startPos.z, sampleZ + hookBehindCableZ, blend)
                 );
                 khang.transform.position = kp;
 
                 // Giu moc bam dung tren day (KhangInteractor da nhuong quyen vi ExternalHoldPose = true)
                 yield return null;
+            }
+
+            // Restore hook right back into Khang's hand grip (fixes floating hook when parented to RightHand bone)
+            if (requiredItem && savedHookParent)
+            {
+                if (requiredItem.transform.parent != savedHookParent)
+                    requiredItem.transform.SetParent(savedHookParent, false);
+                requiredItem.transform.localPosition = savedHookLocalPos;
+                requiredItem.transform.localRotation = savedHookLocalRot;
             }
 
             khang.enabled = true;
@@ -137,6 +176,26 @@ namespace EchoShade
             Crossings++;
             IsCrossing = false;
             GameLog.Info(forward ? "[Level1] Khang da qua hem bang day cap." : "[Level1] Khang da truot nguoc ve bo ben kia bang day cap.");
+        }
+
+        static bool SampleLineAtX(Vector3[] pts, float x, out float y, out float z)
+        {
+            y = 0f; z = 0f;
+            if (pts == null || pts.Length < 2) return false;
+            for (int i = 0; i < pts.Length - 1; i++)
+            {
+                Vector3 a = pts[i], b = pts[i + 1];
+                float minX = Mathf.Min(a.x, b.x);
+                float maxX = Mathf.Max(a.x, b.x);
+                if (x >= minX && x <= maxX && Mathf.Abs(b.x - a.x) > 1e-4f)
+                {
+                    float t = Mathf.Clamp01((x - a.x) / (b.x - a.x));
+                    y = Mathf.Lerp(a.y, b.y, t);
+                    z = Mathf.Lerp(a.z, b.z, t);
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }
