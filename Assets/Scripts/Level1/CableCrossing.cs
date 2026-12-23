@@ -47,6 +47,8 @@ namespace EchoShade
         {
             IsCrossing = true;
             var cc = khang.GetComponent<CharacterController>();
+            var anim = khang.GetComponentInChildren<KhangAnimator>(true);
+            if (anim) anim.PlayCableSlide();
             khang.enabled = false;
             cc.enabled = false;
             Vector3 a = khang.transform.position;

@@ -7308,6 +7308,10 @@ MonoBehaviour:
   startState: 2
   pickable: 1
   vaultable: 1
+  gripLocalOffset: {x: 0, y: 0, z: 0}
+  gripLocalEuler: {x: 0, y: 0, z: 0}
+  carryTwoHanded: 1
+  heldScaleFactor: 0.62
 --- !u!1 &457592722
 GameObject:
   m_ObjectHideFlags: 0
@@ -27210,6 +27214,10 @@ MonoBehaviour:
   startState: 0
   pickable: 1
   vaultable: 1
+  gripLocalOffset: {x: 0, y: 0, z: 0}
+  gripLocalEuler: {x: 0, y: 0, z: 0}
+  carryTwoHanded: 1
+  heldScaleFactor: 0.62
 --- !u!114 &1552918655
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -35536,6 +35544,13 @@ MonoBehaviour:
   pickRadius: 1.3
   holdOffset: {x: 0.45, y: 0.05, z: -0.3}
   placeDistance: 1
+  attachToRightHand: 1
+  usePickupAnimation: 1
+  grabNormalizedTime: 0.48
+  grabFallbackTimeout: 0.75
+  handLocalOffset: {x: 0, y: 0, z: 0}
+  twoHandCarryOffset: {x: 0.14, y: 0.02, z: 0}
+  followHandsWhenCarrying: 1
 --- !u!143 &2081300538
 CharacterController:
   m_ObjectHideFlags: 0
