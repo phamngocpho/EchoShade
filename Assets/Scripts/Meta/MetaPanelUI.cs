@@ -99,6 +99,36 @@ namespace EchoShade
         void OnMetaChanged(AchievementDef _) { if (_isOpen && !_showingLeaderboard) RefreshContent(); }
         void OnLeaderboardChanged() { if (_isOpen && _showingLeaderboard) RefreshContent(); }
 
+        public bool IsAnyOpen => _isOpen
+            || (_modalBackdrop && _modalBackdrop.activeSelf)
+            || (_recModalBackdrop && _recModalBackdrop.activeSelf);
+
+        public bool HandleEscape()
+        {
+            if (_recModalBackdrop && _recModalBackdrop.activeSelf)
+            {
+                CloseRecordModal();
+                return true;
+            }
+            if (_modalBackdrop && _modalBackdrop.activeSelf)
+            {
+                CloseAchievementModal();
+                return true;
+            }
+            if (_isOpen)
+            {
+                SetOpen(false);
+                return true;
+            }
+            return false;
+        }
+
+        void Update()
+        {
+            if (isEndScreen && KhangInput.Pause)
+                HandleEscape();
+        }
+
         public void TogglePanel()
         {
             SetOpen(!_isOpen);
@@ -328,6 +358,7 @@ namespace EchoShade
 
             var tDesc = EchoShadeUITheme.CreateText("Desc", row.transform, _regFont, 15.5f, FontStyles.Normal, unlocked ? EchoShadeUITheme.TextMuted : EchoShadeUITheme.TextDim);
             tDesc.text = def.description;
+            tDesc.lineSpacing = 4f;
             tDesc.rectTransform.anchorMin = new Vector2(0f, 0f);
             tDesc.rectTransform.anchorMax = new Vector2(0.77f, 0.5f);
             tDesc.rectTransform.offsetMin = new Vector2(100f, 8f);
@@ -768,6 +799,7 @@ namespace EchoShade
 
             _modalDesc = EchoShadeUITheme.CreateText("Desc", cardGo.transform, _regFont, 21f, FontStyles.Normal, EchoShadeUITheme.TextMuted);
             _modalDesc.alignment = TextAlignmentOptions.Center;
+            _modalDesc.lineSpacing = 8f;
             _modalDesc.rectTransform.anchorMin = new Vector2(0.08f, 0f);
             _modalDesc.rectTransform.anchorMax = new Vector2(0.92f, 1f);
             _modalDesc.rectTransform.offsetMin = new Vector2(0f, 70f);

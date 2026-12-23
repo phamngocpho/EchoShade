@@ -1,11 +1,22 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem.UI;
+#endif
 
 namespace EchoShade
 {
     public enum UIBtnKind { Primary, Secondary, Ghost, Danger, GoldActive }
+
+    /// <summary>Forwards mouse hover events so keyboard menu focus follows the cursor.</summary>
+    public class UIPointerEnterHook : MonoBehaviour, IPointerEnterHandler
+    {
+        public System.Action OnEnter;
+        public void OnPointerEnter(PointerEventData eventData) { OnEnter?.Invoke(); }
+    }
 
     /// <summary>
     /// EchoShade UI visual system — derived directly from the game's in-world
@@ -241,7 +252,36 @@ namespace EchoShade
             }
         }
 
-        public static void ApplyMenuTextButton(Button btn, bool isPrimary, float fontSize)
+        public static void EnsureEventSystem()
+        {
+            if (EventSystem.current) return;
+            var existing = Object.FindAnyObjectByType<EventSystem>();
+            if (existing) return;
+            var go = new GameObject("EventSystem", typeof(EventSystem));
+#if ENABLE_INPUT_SYSTEM
+            go.AddComponent<InputSystemUIInputModule>();
+#else
+            go.AddComponent<StandaloneInputModule>();
+#endif
+        }
+
+        public static bool IsTypingInInputField()
+        {
+            var es = EventSystem.current;
+            if (!es || !es.currentSelectedGameObject) return false;
+            var inp = es.currentSelectedGameObject.GetComponent<TMP_InputField>();
+            return inp && inp.isFocused;
+        }
+
+        public static void BindHover(Component target, System.Action onEnter)
+        {
+            if (!target) return;
+            var hook = target.GetComponent<UIPointerEnterHook>();
+            if (!hook) hook = target.gameObject.AddComponent<UIPointerEnterHook>();
+            hook.OnEnter = onEnter;
+        }
+
+        public static void ApplyMenuTextButton(Button btn, bool selected, float fontSize)
         {
             if (!btn) return;
             var img = btn.GetComponent<Image>();
@@ -249,7 +289,7 @@ namespace EchoShade
             {
                 img.sprite = null;
                 img.type = Image.Type.Simple;
-                img.color = isPrimary ? new Color(0.082f, 0.106f, 0.155f, 0.82f) : new Color(0.082f, 0.106f, 0.155f, 0.0f);
+                img.color = selected ? new Color(0.082f, 0.106f, 0.155f, 0.86f) : new Color(0.082f, 0.106f, 0.155f, 0.0f);
                 var oldB = img.transform.Find("ES_Border");
                 if (oldB) oldB.gameObject.SetActive(false);
             }
@@ -258,45 +298,40 @@ namespace EchoShade
             cb.colorMultiplier = 1f;
             cb.fadeDuration = 0.06f;
             cb.normalColor = Color.white;
-            cb.highlightedColor = isPrimary ? new Color(1.30f, 1.24f, 1.15f, 1f) : new Color(1f, 1f, 1f, 1f);
+            cb.highlightedColor = selected ? new Color(1.20f, 1.16f, 1.10f, 1f) : new Color(1f, 1f, 1f, 1f);
             cb.pressedColor = new Color(0.82f, 0.78f, 0.70f, 1f);
             cb.selectedColor = cb.highlightedColor;
             btn.transition = Selectable.Transition.ColorTint;
             btn.colors = cb;
 
-            // Sharp left painted ochre marker for primary item
             var oldBar = btn.transform.Find("LeftRule");
-            if (isPrimary)
+            Image bar = oldBar ? oldBar.GetComponent<Image>() : null;
+            if (!bar)
             {
-                Image bar;
-                if (oldBar) bar = oldBar.GetComponent<Image>();
-                else
-                {
-                    bar = CreateImage("LeftRule", btn.transform, Brass);
-                    var bRt = bar.rectTransform;
-                    bRt.anchorMin = new Vector2(0f, 0f);
-                    bRt.anchorMax = new Vector2(0f, 1f);
-                    bRt.pivot = new Vector2(0f, 0.5f);
-                    bRt.offsetMin = Vector2.zero;
-                    bRt.offsetMax = new Vector2(5f, 0f);
-                }
-                if (bar) bar.color = Brass;
+                bar = CreateImage("LeftRule", btn.transform, Brass);
+                var bRt = bar.rectTransform;
+                bRt.anchorMin = new Vector2(0f, 0f);
+                bRt.anchorMax = new Vector2(0f, 1f);
+                bRt.pivot = new Vector2(0f, 0.5f);
+                bRt.offsetMin = Vector2.zero;
+                bRt.offsetMax = new Vector2(5f, 0f);
             }
-            else if (oldBar)
+            if (bar)
             {
-                oldBar.gameObject.SetActive(false);
+                bar.gameObject.SetActive(selected);
+                bar.color = Brass;
             }
 
             var lbl = btn.GetComponentInChildren<TMP_Text>(true);
             if (lbl)
             {
-                var f = FindFont(isPrimary);
+                var f = FindFont(selected);
                 if (f) lbl.font = f;
                 lbl.fontSize = fontSize;
-                lbl.fontStyle = isPrimary ? FontStyles.Bold : FontStyles.Normal;
-                lbl.color = isPrimary ? BrassBright : TextPrimary;
+                lbl.fontStyle = selected ? FontStyles.Bold : FontStyles.Normal;
+                lbl.color = selected ? BrassBright : TextPrimary;
                 lbl.alignment = TextAlignmentOptions.MidlineLeft;
-                Stretch(lbl.rectTransform, isPrimary ? 22f : 4f, 0f, 12f, 0f);
+                Stretch(lbl.rectTransform, selected ? 22f : 8f, 0f, 12f, 0f);
                 AddTextShadow(lbl, 0.75f);
             }
         }

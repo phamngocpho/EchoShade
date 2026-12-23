@@ -391,6 +391,7 @@ namespace EchoShade
             if (regFont) objectiveText.font = regFont;
             objectiveText.fontSize = 15.5f;
             objectiveText.color = EchoShadeUITheme.TextPrimary;
+            objectiveText.lineSpacing = 5f;
             objectiveText.alignment = TextAlignmentOptions.MidlineLeft;
             objectiveText.textWrappingMode = TextWrappingModes.Normal;
 
@@ -443,6 +444,7 @@ namespace EchoShade
             if (regFont) hintText.font = regFont;
             hintText.fontSize = 16.5f;
             hintText.color = EchoShadeUITheme.BrassBright;
+            hintText.lineSpacing = 5f;
             hintText.alignment = TextAlignmentOptions.MidlineLeft;
             hintText.textWrappingMode = TextWrappingModes.Normal;
 
@@ -507,6 +509,7 @@ namespace EchoShade
             if (regFont) subtitleText.font = regFont;
             subtitleText.fontSize = 23f;
             subtitleText.color = EchoShadeUITheme.TextPrimary;
+            subtitleText.lineSpacing = 6f;
             subtitleText.alignment = TextAlignmentOptions.MidlineLeft;
             subtitleText.textWrappingMode = TextWrappingModes.Normal;
             EchoShadeUITheme.AddTextShadow(subtitleText, 0.90f);

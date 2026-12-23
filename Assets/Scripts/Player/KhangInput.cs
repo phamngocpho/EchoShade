@@ -58,14 +58,18 @@ namespace EchoShade
         public static bool Pause => Down(Key.Escape);
         public static bool Restart => Sim(_fRestart) || Down(Key.R);
         public static bool Menu => Down(Key.M);
+        public static bool Enter => Down(Key.Enter, Key.NumpadEnter);
+        public static bool Submit => Down(Key.Enter, Key.NumpadEnter) || Down(Key.Space);
 #else
-        public static bool FarLane => Sim(_fFar) || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow);
-        public static bool NearLane => Sim(_fNear) || Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.DownArrow);
-        public static bool Jump => Sim(_fJump) || Input.GetKeyDown(KeyCode.Space);
-        public static bool Interact => Sim(_fInteract) || Input.GetKeyDown(KeyCode.E);
+        public static bool FarLane => Sim(_fFar) || Input.GetKeyDown(Key.W) || Input.GetKeyDown(Key.UpArrow);
+        public static bool NearLane => Sim(_fNear) || Input.GetKeyDown(Key.S) || Input.GetKeyDown(Key.DownArrow);
+        public static bool Jump => Sim(_fJump) || Input.GetKeyDown(Key.Space);
+        public static bool Interact => Sim(_fInteract) || Input.GetKeyDown(Key.E);
         public static bool Pause => Input.GetKeyDown(KeyCode.Escape);
         public static bool Restart => Sim(_fRestart) || Input.GetKeyDown(KeyCode.R);
         public static bool Menu => Input.GetKeyDown(KeyCode.M);
+        public static bool Enter => Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+        public static bool Submit => Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space);
 #endif
     }
 }

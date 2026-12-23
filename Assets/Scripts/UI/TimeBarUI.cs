@@ -32,9 +32,12 @@ namespace EchoShade
         Image _playheadImg;
         CanvasGroup _pauseCg;
         bool _styled;
+        readonly System.Collections.Generic.List<Button> _pauseButtons = new System.Collections.Generic.List<Button>();
+        int _pauseIndex;
 
         void Start()
         {
+            EchoShadeUITheme.EnsureEventSystem();
             if (!clock) clock = LevelClock.Instance ? LevelClock.Instance : FindAnyObjectByType<LevelClock>();
             if (!pausePanel) { var p = transform.Find("PausePanel"); if (p) pausePanel = p.gameObject; }
 
@@ -193,9 +196,11 @@ namespace EchoShade
             var existingCard = pausePanel.transform.Find("PauseCard");
             if (existingCard)
             {
-                WirePauseButton(existingCard, "Btn_Resume", ResumeGame);
-                WirePauseButton(existingCard, "Btn_RestartLevel", RestartLevel);
-                WirePauseButton(existingCard, "Btn_BackMenu", ReturnToMenu);
+                _pauseButtons.Clear();
+                RegisterPauseButton(existingCard, "Btn_Resume", ResumeGame, 0);
+                RegisterPauseButton(existingCard, "Btn_RestartLevel", RestartLevel, 1);
+                RegisterPauseButton(existingCard, "Btn_BackMenu", ReturnToMenu, 2);
+                SetPauseSelection(0);
                 return;
             }
 
@@ -222,14 +227,25 @@ namespace EchoShade
             div.offsetMin = new Vector2(0f, -94f);
             div.offsetMax = new Vector2(0f, -92f);
 
+            _pauseButtons.Clear();
             var resumeBtn = CreateModalButton(card.transform, "Btn_Resume", "Tiếp tục", -116f, UIBtnKind.Primary, boldFont);
             resumeBtn.onClick.AddListener(ResumeGame);
+            _pauseButtons.Add(resumeBtn);
 
             var restartBtn = CreateModalButton(card.transform, "Btn_RestartLevel", "Chơi lại màn này", -184f, UIBtnKind.Secondary, boldFont);
             restartBtn.onClick.AddListener(RestartLevel);
+            _pauseButtons.Add(restartBtn);
 
             var menuBtn = CreateModalButton(card.transform, "Btn_BackMenu", "Về Menu chính", -252f, UIBtnKind.Ghost, boldFont);
             menuBtn.onClick.AddListener(ReturnToMenu);
+            _pauseButtons.Add(menuBtn);
+
+            for (int i = 0; i < _pauseButtons.Count; i++)
+            {
+                int idx = i;
+                EchoShadeUITheme.BindHover(_pauseButtons[i], () => SetPauseSelection(idx));
+            }
+            SetPauseSelection(0);
 
             var hint = EchoShadeUITheme.CreateText("ShortcutHint", card.transform, regFont, 14f, FontStyles.Normal, EchoShadeUITheme.TextMuted);
             hint.text = "Esc: tiếp tục  ·  M: về menu chính";
@@ -240,12 +256,28 @@ namespace EchoShade
             hint.rectTransform.offsetMax = new Vector2(0f, 40f);
         }
 
-        static void WirePauseButton(Transform card, string name, UnityEngine.Events.UnityAction action)
+        void RegisterPauseButton(Transform card, string name, UnityEngine.Events.UnityAction action, int idx)
         {
             var btn = card.Find(name)?.GetComponent<Button>();
             if (!btn) return;
             btn.onClick.RemoveAllListeners();
             btn.onClick.AddListener(action);
+            EchoShadeUITheme.BindHover(btn, () => SetPauseSelection(idx));
+            _pauseButtons.Add(btn);
+        }
+
+        void SetPauseSelection(int idx)
+        {
+            if (_pauseButtons.Count == 0) return;
+            _pauseIndex = ((idx % _pauseButtons.Count) + _pauseButtons.Count) % _pauseButtons.Count;
+            for (int i = 0; i < _pauseButtons.Count; i++)
+            {
+                var btn = _pauseButtons[i];
+                if (!btn) continue;
+                bool sel = i == _pauseIndex;
+                var kind = sel ? UIBtnKind.Primary : (i == 2 ? UIBtnKind.Ghost : UIBtnKind.Secondary);
+                EchoShadeUITheme.ApplyButton(btn, kind, 19.5f);
+            }
         }
 
         Button CreateModalButton(Transform parent, string name, string text, float yTop, UIBtnKind kind, TMP_FontAsset font)
@@ -326,16 +358,30 @@ namespace EchoShade
                 {
                     pausePanel.transform.SetAsLastSibling();
                     pausePanel.SetActive(_paused);
-                    if (_paused && _pauseCg) _pauseCg.alpha = 0f;
+                    if (_paused)
+                    {
+                        if (_pauseCg) _pauseCg.alpha = 0f;
+                        SetPauseSelection(0);
+                    }
                 }
             }
             if (_paused && _pauseCg && _pauseCg.alpha < 1f)
                 _pauseCg.alpha = Mathf.MoveTowards(_pauseCg.alpha, 1f, Time.unscaledDeltaTime * 9f);
 
-            if (_paused && KhangInput.Menu && Application.CanStreamedLevelBeLoaded(menuScene))
+            if (_paused)
             {
-                ReturnToMenu();
-                return;
+                if (KhangInput.FarLane) SetPauseSelection(_pauseIndex - 1);
+                else if (KhangInput.NearLane) SetPauseSelection(_pauseIndex + 1);
+                else if (KhangInput.Submit && _pauseButtons.Count > 0)
+                {
+                    _pauseButtons[_pauseIndex].onClick.Invoke();
+                    return;
+                }
+                else if (KhangInput.Menu && Application.CanStreamedLevelBeLoaded(menuScene))
+                {
+                    ReturnToMenu();
+                    return;
+                }
             }
             if (!clock) return;
 

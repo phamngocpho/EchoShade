@@ -41,6 +41,7 @@ namespace EchoShade
         public bool EndingVong { get; private set; }
 
         bool _timerActive;
+        bool _currentLevelFlushed;
         int _currentLevelIndex;
 
         public static GameFlow Ensure()
@@ -86,11 +87,27 @@ namespace EchoShade
                     StartedFromLevel1 = (lvl == 1);
                 }
                 LevelElapsedSeconds = 0f;
+                _currentLevelFlushed = false;
                 _timerActive = true;
             }
             else
             {
                 _timerActive = false;
+            }
+        }
+
+        void ComputeLiveTotals(out int rewinds, out int deaths, out int maxTier, out float totalSeconds)
+        {
+            rewinds = TotalRewinds;
+            deaths = TotalDeaths;
+            maxTier = MaxTier;
+            totalSeconds = TotalRunSeconds;
+
+            if (!_currentLevelFlushed && _currentLevelIndex >= 1 && _currentLevelIndex <= 5)
+            {
+                if (LevelClock.Instance) rewinds += LevelClock.Instance.RewindCount;
+                if (PlayerHealth.Instance) deaths += PlayerHealth.Instance.Deaths;
+                if (NhipBrain.Instance) maxTier = Mathf.Max(maxTier, NhipBrain.Instance.MaxTierReached);
             }
         }
 
@@ -138,6 +155,7 @@ namespace EchoShade
         {
             if (IsLoading) return null;
             _timerActive = false;
+            _currentLevelFlushed = true;
             int rewinds = LevelClock.Instance ? LevelClock.Instance.RewindCount : 0;
             int deaths = PlayerHealth.Instance ? PlayerHealth.Instance.Deaths : 0;
             int tier = NhipBrain.Instance ? NhipBrain.Instance.MaxTierReached : 0;
@@ -175,6 +193,24 @@ namespace EchoShade
                 AchievementService.EvaluateLevelComplete(lvlIdx, rewinds, deaths);
             }
 
+            if (HasEnding)
+            {
+                LeaderboardService.RecordOverall(new RunRecord
+                {
+                    runNumber = CurrentRunNumber,
+                    runId = CurrentRunId,
+                    playerName = "",
+                    fragments = MemoryStore.Count,
+                    totalRewinds = TotalRewinds,
+                    totalDeaths = TotalDeaths,
+                    maxTier = MaxTier,
+                    runSeconds = TotalRunSeconds,
+                    ending = EndingVong ? "Vong" : "Lang",
+                    completed = true,
+                    startedFromLevel1 = StartedFromLevel1
+                });
+            }
+
             int idx = System.Array.IndexOf(sceneOrder, sceneName);
             if (idx >= 0 && idx + 2 > Unlocked) { PlayerPrefs.SetInt(UnlockKey, Mathf.Min(5, idx + 2)); PlayerPrefs.Save(); }
             GameLog.Info($"[GameFlow] Xong {sceneName}: tua={rewinds}, chet={deaths}, bacMax={tier}, time={lvlSec:0.0}s. Tong tua={TotalRewinds}, tong time={TotalRunSeconds:0.0}s");
@@ -195,23 +231,23 @@ namespace EchoShade
             if (CurrentRunNumber <= 0)
                 CurrentRunNumber = LeaderboardService.AllocateRunNumber();
 
-            float finalSeconds = TotalRunSeconds;
+            ComputeLiveTotals(out int finalRewinds, out int finalDeaths, out int finalMaxTier, out float finalSeconds);
             LeaderboardService.RecordOverall(new RunRecord
             {
                 runNumber = CurrentRunNumber,
                 runId = CurrentRunId,
                 playerName = "",
                 fragments = MemoryStore.Count,
-                totalRewinds = TotalRewinds,
-                totalDeaths = TotalDeaths,
-                maxTier = MaxTier,
+                totalRewinds = finalRewinds,
+                totalDeaths = finalDeaths,
+                maxTier = finalMaxTier,
                 runSeconds = finalSeconds,
                 ending = vong ? "Vong" : "Lang",
                 completed = true,
                 startedFromLevel1 = StartedFromLevel1
             });
-            AchievementService.EvaluateEnding(vong, StartedFromLevel1, TotalDeaths, MaxTier);
-            GameLog.Info("[GameFlow] Ket: " + (vong ? "Ket Vong" : "Ket Lang"));
+            AchievementService.EvaluateEnding(vong, StartedFromLevel1, finalDeaths, finalMaxTier);
+            GameLog.Info($"[GameFlow] Ket: {(vong ? "Ket Vong" : "Ket Lang")} (tua={finalRewinds}, chet={finalDeaths}, bacMax={finalMaxTier}, time={finalSeconds:0.0}s)");
         }
 
         /// <summary>Choi lai tu dau: luu luot do dang (neu co) roi xoa thong ke luot hien tai (khong xoa thanh tuu/BXH).</summary>
@@ -226,6 +262,7 @@ namespace EchoShade
             MaxTier = 0;
             CompletedLevelsSeconds = 0f;
             LevelElapsedSeconds = 0f;
+            _currentLevelFlushed = false;
             HasEnding = false; EndingVong = false;
             CurrentRunNumber = 0;
             StartedFromLevel1 = false;

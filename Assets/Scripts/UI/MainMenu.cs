@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -6,8 +7,9 @@ namespace EchoShade
 {
     /// <summary>
     /// MENU CHINH: nen san thuong pho Cu dang dong bang, toa tau treo giua troi.
-    /// Open atmospheric typography directly over the dusk sky — zero rounded SaaS cards.
-    /// Guide/Select modals use the exact SignBoard/SignFrame enamel street-sign look.
+    /// - Dieu khien duoc bang chuot (hover tu chuyen lua chon) VA ban phim (Len/Xuong, W/S, Enter/Space, Esc).
+    /// - Esc dong theo thu tu: modal chi tiet Meta -> bang Meta -> bang Huong dan / Chon man.
+    /// - GuidePanel trinh bay 2 cot thoang dang, tach muc ro rang, de doc.
     /// </summary>
     public class MainMenu : MonoBehaviour
     {
@@ -23,11 +25,18 @@ namespace EchoShade
         CanvasGroup _guideCg;
         CanvasGroup _selectCg;
         GameObject _activeModal;
+        MetaPanelUI _metaPanel;
+
+        readonly List<Button> _mainItems = new List<Button>();
+        readonly List<Button> _selectItems = new List<Button>();
+        int _mainIndex;
+        int _selectIndex;
 
         void Start()
         {
             Time.timeScale = 1f;
             AudioListener.volume = PlayerPrefs.GetFloat("ES_Volume", 0.8f);
+            EchoShadeUITheme.EnsureEventSystem();
 
             var canvas = GetComponentInParent<Canvas>();
             if (!canvas) canvas = FindAnyObjectByType<Canvas>();
@@ -73,9 +82,83 @@ namespace EchoShade
 
             if (progressText) progressText.text = $"Đã mở {unlocked}/5 màn";
 
-            if (canvas) MetaPanelUI.AttachToCanvas(canvas, false);
+            if (canvas) _metaPanel = MetaPanelUI.AttachToCanvas(canvas, false);
             AchievementService.EnsureInitialized();
             AchievementToastUI.Ensure();
+
+            BuildNavigationLists();
+            SetMainSelection(0);
+        }
+
+        void BuildNavigationLists()
+        {
+            _mainItems.Clear();
+            if (playButton) _mainItems.Add(playButton);
+            if (selectButton) _mainItems.Add(selectButton);
+            if (guideButton) _mainItems.Add(guideButton);
+            if (quitButton) _mainItems.Add(quitButton);
+
+            for (int i = 0; i < _mainItems.Count; i++)
+            {
+                int idx = i;
+                EchoShadeUITheme.BindHover(_mainItems[i], () =>
+                {
+                    if (_activeModal != null || (_metaPanel && _metaPanel.IsAnyOpen)) return;
+                    SetMainSelection(idx);
+                });
+            }
+
+            _selectItems.Clear();
+            if (levelButtons != null)
+            {
+                foreach (var b in levelButtons)
+                    if (b && b.interactable) _selectItems.Add(b);
+            }
+            if (selectClose) _selectItems.Add(selectClose);
+
+            for (int i = 0; i < _selectItems.Count; i++)
+            {
+                int idx = i;
+                EchoShadeUITheme.BindHover(_selectItems[i], () =>
+                {
+                    if (_activeModal != selectPanel) return;
+                    SetSelectSelection(idx);
+                });
+            }
+        }
+
+        void SetMainSelection(int idx)
+        {
+            if (_mainItems.Count == 0) return;
+            _mainIndex = ((idx % _mainItems.Count) + _mainItems.Count) % _mainItems.Count;
+            for (int i = 0; i < _mainItems.Count; i++)
+            {
+                var btn = _mainItems[i];
+                if (!btn) continue;
+                bool sel = i == _mainIndex;
+                float sz = i == 0 ? 30f : 25f;
+                EchoShadeUITheme.ApplyMenuTextButton(btn, sel, sz);
+            }
+        }
+
+        void SetSelectSelection(int idx)
+        {
+            if (_selectItems.Count == 0) return;
+            _selectIndex = ((idx % _selectItems.Count) + _selectItems.Count) % _selectItems.Count;
+            for (int i = 0; i < _selectItems.Count; i++)
+            {
+                var btn = _selectItems[i];
+                if (!btn) continue;
+                bool sel = i == _selectIndex;
+                bool isClose = btn == selectClose;
+                EchoShadeUITheme.ApplyButton(btn, sel ? UIBtnKind.Primary : (isClose ? UIBtnKind.Ghost : UIBtnKind.Secondary), isClose ? 19f : 20f);
+                var lbl = btn.GetComponentInChildren<TMP_Text>(true);
+                if (lbl)
+                {
+                    lbl.alignment = isClose ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft;
+                    EchoShadeUITheme.Stretch(lbl.rectTransform, isClose ? 8f : 24f, 0f, isClose ? 8f : 56f, 0f);
+                }
+            }
         }
 
         public void BakeThemeInEditor()
@@ -111,6 +194,7 @@ namespace EchoShade
                 {
                     _guideCg = guidePanel.GetComponent<CanvasGroup>();
                     if (!_guideCg) _guideCg = guidePanel.AddComponent<CanvasGroup>();
+                    EnsureStructuredGuideBody(EchoShadeUITheme.FindFont(true), EchoShadeUITheme.FindFont(false));
                 }
                 _selectCg = null;
                 if (selectPanel)
@@ -124,10 +208,8 @@ namespace EchoShade
             var boldFont = EchoShadeUITheme.FindFont(true);
             var regFont = EchoShadeUITheme.FindFont(false);
 
-            // Soft atmospheric fade — lets rooftop sunset shine through
             EchoShadeUITheme.ReplaceLeftShadeWithGradient(root, "Shade", 0.50f, 0.78f);
 
-            // Stark title lockup directly over sky (no SaaS eyebrow caps)
             var titleTr = root.Find("Title");
             if (titleTr)
             {
@@ -147,7 +229,6 @@ namespace EchoShade
                 tRt.anchoredPosition = new Vector2(88f, -110f);
                 tRt.sizeDelta = new Vector2(720f, 120f);
 
-                // Clean flat painted SignFrame rule underneath title
                 var rule = EchoShadeUITheme.CreateDivider(root, "TitleRule", EchoShadeUITheme.Brass, false);
                 rule.anchorMin = new Vector2(0f, 1f);
                 rule.anchorMax = new Vector2(0f, 1f);
@@ -176,13 +257,11 @@ namespace EchoShade
                 sRt.sizeDelta = new Vector2(620f, 38f);
             }
 
-            // Minimal atmospheric typographic menu items (no stacked rounded cards!)
-            StyleMenuItem(playButton, true, -360f, 62f, "CHƠI", 30f);
-            StyleMenuItem(selectButton, false, -442f, 48f, "Chọn màn", 25f);
-            StyleMenuItem(guideButton, false, -502f, 48f, "Hướng dẫn", 25f);
-            StyleMenuItem(quitButton, false, -562f, 48f, "Thoát", 25f);
+            StyleMenuItem(playButton, true, -360f, 60f, "CHƠI", 30f);
+            StyleMenuItem(selectButton, false, -434f, 52f, "Chọn màn", 25f);
+            StyleMenuItem(guideButton, false, -496f, 52f, "Hướng dẫn", 25f);
+            StyleMenuItem(quitButton, false, -558f, 52f, "Thoát", 25f);
 
-            // Raw minimalist volume fader directly over background (no card box!)
             var volLabelTr = root.Find("VolLabel");
             if (volLabelTr)
             {
@@ -255,7 +334,6 @@ namespace EchoShade
                 EchoShadeUITheme.AddTextShadow(_volValueText, 0.75f);
             }
 
-            // Quiet raw corner text (no pill box!)
             if (progressText)
             {
                 var pRt = progressText.rectTransform;
@@ -263,7 +341,7 @@ namespace EchoShade
                 pRt.anchorMax = new Vector2(0f, 0f);
                 pRt.pivot = new Vector2(0f, 0f);
                 pRt.anchoredPosition = new Vector2(92f, 44f);
-                pRt.sizeDelta = new Vector2(320f, 32f);
+                pRt.sizeDelta = new Vector2(360f, 32f);
                 if (regFont) progressText.font = regFont;
                 progressText.fontSize = 16f;
                 progressText.color = new Color(0.84f, 0.76f, 0.58f, 0.85f);
@@ -271,7 +349,6 @@ namespace EchoShade
                 EchoShadeUITheme.AddTextShadow(progressText, 0.75f);
             }
 
-            // Modal dimmer
             _modalDimmer = new GameObject("ModalDimmer", typeof(RectTransform), typeof(Image), typeof(Button));
             _modalDimmer.transform.SetParent(root, false);
             EchoShadeUITheme.Stretch((RectTransform)_modalDimmer.transform, 0f);
@@ -284,7 +361,7 @@ namespace EchoShade
             StyleSelectPanel(boldFont, regFont);
         }
 
-        void StyleMenuItem(Button btn, bool isPrimary, float yTop, float height, string label, float fontSize)
+        void StyleMenuItem(Button btn, bool selected, float yTop, float height, string label, float fontSize)
         {
             if (!btn) return;
             var rt = (RectTransform)btn.transform;
@@ -292,11 +369,11 @@ namespace EchoShade
             rt.anchorMax = new Vector2(0f, 1f);
             rt.pivot = new Vector2(0f, 1f);
             rt.anchoredPosition = new Vector2(92f, yTop);
-            rt.sizeDelta = new Vector2(isPrimary ? 290f : 260f, height);
+            rt.sizeDelta = new Vector2(300f, height);
 
             var lbl = btn.GetComponentInChildren<TMP_Text>(true);
             if (lbl) lbl.text = label;
-            EchoShadeUITheme.ApplyMenuTextButton(btn, isPrimary, fontSize);
+            EchoShadeUITheme.ApplyMenuTextButton(btn, selected, fontSize);
         }
 
         void StyleGuidePanel(TMP_FontAsset boldFont, TMP_FontAsset regFont)
@@ -307,7 +384,7 @@ namespace EchoShade
             rt.anchorMax = new Vector2(0.5f, 0.5f);
             rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;
-            rt.sizeDelta = new Vector2(1020f, 720f);
+            rt.sizeDelta = new Vector2(1080f, 700f);
             EchoShadeUITheme.ApplyPanel(guidePanel.GetComponent<Image>(), EchoShadeUITheme.GlassDeep, EchoShadeUITheme.Brass, true);
             _guideCg = guidePanel.GetComponent<CanvasGroup>();
             if (!_guideCg) _guideCg = guidePanel.AddComponent<CanvasGroup>();
@@ -316,53 +393,39 @@ namespace EchoShade
             if (title)
             {
                 if (boldFont) title.font = boldFont;
-                title.fontSize = 36f;
+                title.fontSize = 34f;
                 title.color = EchoShadeUITheme.BrassBright;
                 title.alignment = TextAlignmentOptions.Center;
-                title.rectTransform.offsetMin = new Vector2(40f, -80f);
-                title.rectTransform.offsetMax = new Vector2(-40f, -24f);
+                title.rectTransform.offsetMin = new Vector2(40f, -76f);
+                title.rectTransform.offsetMax = new Vector2(-40f, -22f);
             }
 
             if (!guidePanel.transform.Find("GuideDivider"))
             {
                 var div = EchoShadeUITheme.CreateDivider(guidePanel.transform, "GuideDivider", EchoShadeUITheme.BrassSoft);
-                div.anchorMin = new Vector2(0.06f, 1f);
-                div.anchorMax = new Vector2(0.94f, 1f);
-                div.offsetMin = new Vector2(0f, -92f);
-                div.offsetMax = new Vector2(0f, -90f);
+                div.anchorMin = new Vector2(0.05f, 1f);
+                div.anchorMax = new Vector2(0.95f, 1f);
+                div.offsetMin = new Vector2(0f, -88f);
+                div.offsetMax = new Vector2(0f, -86f);
             }
 
-            var txt = guidePanel.transform.Find("GuideText")?.GetComponent<TMP_Text>();
-            if (txt)
-            {
-                if (regFont) txt.font = regFont;
-                txt.fontSize = 18.5f;
-                txt.lineSpacing = 8f;
-                txt.color = EchoShadeUITheme.TextPrimary;
-                int keyLineIdx = txt.text.IndexOf("<b>Phím:");
-                if (keyLineIdx < 0) keyLineIdx = txt.text.IndexOf("Phím:");
-                if (keyLineIdx > 0) txt.text = txt.text.Substring(0, keyLineIdx).TrimEnd();
-                txt.rectTransform.anchorMin = new Vector2(0f, 0f);
-                txt.rectTransform.anchorMax = new Vector2(1f, 1f);
-                txt.rectTransform.offsetMin = new Vector2(56f, 162f);
-                txt.rectTransform.offsetMax = new Vector2(-56f, -110f);
-            }
+            EnsureStructuredGuideBody(boldFont, regFont);
 
             if (!guidePanel.transform.Find("GuideKeys"))
             {
                 var keysCard = new GameObject("GuideKeys", typeof(RectTransform), typeof(Image), typeof(HorizontalLayoutGroup));
                 keysCard.transform.SetParent(guidePanel.transform, false);
                 var kRt = (RectTransform)keysCard.transform;
-                kRt.anchorMin = new Vector2(0.055f, 0f);
-                kRt.anchorMax = new Vector2(0.945f, 0f);
+                kRt.anchorMin = new Vector2(0.05f, 0f);
+                kRt.anchorMax = new Vector2(0.95f, 0f);
                 kRt.pivot = new Vector2(0.5f, 0f);
-                kRt.offsetMin = new Vector2(0f, 94f);
-                kRt.offsetMax = new Vector2(0f, 142f);
+                kRt.offsetMin = new Vector2(0f, 92f);
+                kRt.offsetMax = new Vector2(0f, 140f);
                 EchoShadeUITheme.ApplyPill(keysCard.GetComponent<Image>(), EchoShadeUITheme.CardSurface, EchoShadeUITheme.Hairline);
 
                 var hlg = keysCard.GetComponent<HorizontalLayoutGroup>();
                 hlg.padding = new RectOffset(20, 20, 6, 6);
-                hlg.spacing = 22f;
+                hlg.spacing = 24f;
                 hlg.childAlignment = TextAnchor.MiddleCenter;
                 hlg.childControlWidth = true;
                 hlg.childControlHeight = true;
@@ -392,8 +455,122 @@ namespace EchoShade
                 cRt.pivot = new Vector2(0.5f, 0f);
                 cRt.anchoredPosition = new Vector2(0f, 24f);
                 cRt.sizeDelta = new Vector2(220f, 48f);
-                EchoShadeUITheme.ApplyButton(guideClose, UIBtnKind.Secondary, 19f);
+                EchoShadeUITheme.ApplyButton(guideClose, UIBtnKind.Primary, 19f);
             }
+        }
+
+        void EnsureStructuredGuideBody(TMP_FontAsset boldFont, TMP_FontAsset regFont)
+        {
+            if (!guidePanel) return;
+
+            var rt = (RectTransform)guidePanel.transform;
+            rt.sizeDelta = new Vector2(1080f, 700f);
+
+            // Hide legacy wall-of-text GuideText
+            var legacy = guidePanel.transform.Find("GuideText");
+            if (legacy) legacy.gameObject.SetActive(false);
+
+            if (guidePanel.transform.Find("GuideColumns")) return;
+
+            var cols = new GameObject("GuideColumns", typeof(RectTransform));
+            cols.transform.SetParent(guidePanel.transform, false);
+            var cRt = (RectTransform)cols.transform;
+            cRt.anchorMin = new Vector2(0f, 0f);
+            cRt.anchorMax = new Vector2(1f, 1f);
+            cRt.offsetMin = new Vector2(54f, 162f);
+            cRt.offsetMax = new Vector2(-54f, -108f);
+
+            // Vertical center separator matching SignFrame
+            var vSep = EchoShadeUITheme.CreateImage("CenterLine", cols.transform, EchoShadeUITheme.Hairline);
+            vSep.rectTransform.anchorMin = new Vector2(0.5f, 0.04f);
+            vSep.rectTransform.anchorMax = new Vector2(0.5f, 0.96f);
+            vSep.rectTransform.offsetMin = new Vector2(-0.75f, 0f);
+            vSep.rectTransform.offsetMax = new Vector2(0.75f, 0f);
+
+            var leftCol = CreateGuideColumn("ColLeft", cols.transform, new Vector2(0f, 0f), new Vector2(0.475f, 1f));
+            var rightCol = CreateGuideColumn("ColRight", cols.transform, new Vector2(0.525f, 0f), new Vector2(1f, 1f));
+
+            AddGuideSection(leftCol, "THỜI GIAN = VỊ TRÍ",
+                "Đi tới (D) thì thời gian chạy. Lùi lại (A) thì thời gian tua ngược.\nĐứng im thì thành phố nín thở.\nĐổi làn (W/S) và nhảy (Space) không làm thời gian trôi.",
+                boldFont, regFont);
+
+            AddGuideSection(leftCol, "NHỊP HỌC ANH",
+                "Mỗi lần lùi một mạch từ 2 giây trên thước trở lên, NHỊP nhớ làn anh đã đi và chỗ anh dừng, rồi tăng một bậc:\nXanh  >  Vàng  >  Cam  >  Đỏ.\nVòng đỏ trên sàn báo nơi nó sắp ra tay.",
+                boldFont, regFont);
+
+            AddGuideSection(leftCol, "ĐỒ VẬT & VẬT NEO",
+                "Đồ theo lịch (tàu, cẩu, giá treo) chạy theo thời gian.\nVật neo (thùng, móc) khi đặt xuống (E) nằm ngoài thời gian — tua lại vẫn đứng yên tại chỗ.\nRơi khỏi sân khấu sẽ tự hồi vị về chỗ cũ.",
+                boldFont, regFont);
+
+            AddGuideSection(rightCol, "BÀN ĐẠP",
+                "Bàn đạp tải chỉ nhận vật nặng.\nBàn đạp cảm biến chỉ nhận người — hoặc Ảnh vọng của anh.",
+                boldFont, regFont);
+
+            AddGuideSection(rightCol, "ẢNH VỌNG (BẬC 3)",
+                "Khi NHỊP ở bậc 3, mỗi lần lùi đủ xa sẽ xuất hiện một bóng đi lại đúng đường anh vừa đi.\nBóng đứng được trên bàn đạp, kéo được mắt tháp và có thể bị vật neo chặn lại.",
+                boldFont, regFont);
+
+            AddGuideSection(rightCol, "MÁU & THÙNG THƯ",
+                "Anh có 3 máu.\nHết máu (hoặc bấm R) sẽ quay về thùng thư gần nhất.\nCái giá phải trả: NHỊP hạ một bậc và quên điều vừa học.",
+                boldFont, regFont);
+        }
+
+        static Transform CreateGuideColumn(string name, Transform parent, Vector2 aMin, Vector2 aMax)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = aMin;
+            rt.anchorMax = aMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            var vlg = go.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = 24f;
+            vlg.childAlignment = TextAnchor.UpperLeft;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+            return go.transform;
+        }
+
+        static void AddGuideSection(Transform col, string heading, string body, TMP_FontAsset boldFont, TMP_FontAsset regFont)
+        {
+            var sec = new GameObject("Sec_" + heading, typeof(RectTransform), typeof(VerticalLayoutGroup));
+            sec.transform.SetParent(col, false);
+            var vlg = sec.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = 6f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            var hRow = new GameObject("HeadRow", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            hRow.transform.SetParent(sec.transform, false);
+            var hl = hRow.GetComponent<HorizontalLayoutGroup>();
+            hl.spacing = 10f;
+            hl.childAlignment = TextAnchor.MiddleLeft;
+            hl.childControlWidth = true;
+            hl.childControlHeight = true;
+            hl.childForceExpandWidth = false;
+            hl.childForceExpandHeight = false;
+
+            var bar = EchoShadeUITheme.CreateImage("Bar", hRow.transform, EchoShadeUITheme.Brass);
+            var bl = bar.gameObject.AddComponent<LayoutElement>();
+            bl.minWidth = 4f; bl.preferredWidth = 4f; bl.minHeight = 18f; bl.preferredHeight = 18f;
+
+            var ht = EchoShadeUITheme.CreateText("Heading", hRow.transform, boldFont, 17.5f, FontStyles.Bold, EchoShadeUITheme.BrassBright);
+            ht.text = heading;
+            ht.alignment = TextAlignmentOptions.MidlineLeft;
+            ht.characterSpacing = 1.5f;
+            ht.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            var bt = EchoShadeUITheme.CreateText("Body", sec.transform, regFont, 16.5f, FontStyles.Normal, EchoShadeUITheme.TextPrimary);
+            bt.text = body;
+            bt.alignment = TextAlignmentOptions.TopLeft;
+            bt.lineSpacing = 10f;
+            bt.paragraphSpacing = 4f;
         }
 
         void StyleSelectPanel(TMP_FontAsset boldFont, TMP_FontAsset regFont)
@@ -453,7 +630,7 @@ namespace EchoShade
                 cRt.pivot = new Vector2(0.5f, 0f);
                 cRt.anchoredPosition = new Vector2(0f, 24f);
                 cRt.sizeDelta = new Vector2(220f, 48f);
-                EchoShadeUITheme.ApplyButton(selectClose, UIBtnKind.Secondary, 19f);
+                EchoShadeUITheme.ApplyButton(selectClose, UIBtnKind.Ghost, 19f);
             }
         }
 
@@ -495,6 +672,11 @@ namespace EchoShade
                 target.transform.SetAsLastSibling();
                 var cg = target == guidePanel ? _guideCg : _selectCg;
                 if (cg) cg.alpha = 0f;
+                if (target == selectPanel) SetSelectSelection(0);
+            }
+            else
+            {
+                SetMainSelection(_mainIndex);
             }
         }
 
@@ -505,15 +687,48 @@ namespace EchoShade
 
         void Update()
         {
-            if (KhangInput.Pause && _activeModal != null)
-                ShowModal(null);
+            if (EchoShadeUITheme.IsTypingInInputField())
+            {
+                if (KhangInput.Pause && _metaPanel) _metaPanel.HandleEscape();
+                return;
+            }
 
+            // 1. Esc closes top-most open layer cleanly: Meta modals -> Meta panel -> Guide/Select
+            if (KhangInput.Pause)
+            {
+                if (_metaPanel && _metaPanel.HandleEscape()) return;
+                if (_activeModal != null) { ShowModal(null); return; }
+            }
+
+            // Ignore menu keyboard navigation while MetaPanel is open
+            if (_metaPanel && _metaPanel.IsAnyOpen) return;
+
+            // 2. Smooth fade for Guide/Select
             if (_activeModal)
             {
                 var cg = _activeModal == guidePanel ? _guideCg : _selectCg;
                 if (cg && cg.alpha < 1f)
                     cg.alpha = Mathf.MoveTowards(cg.alpha, 1f, Time.unscaledDeltaTime * 9f);
+
+                if (_activeModal == selectPanel)
+                {
+                    if (KhangInput.FarLane) SetSelectSelection(_selectIndex - 1);
+                    else if (KhangInput.NearLane) SetSelectSelection(_selectIndex + 1);
+                    else if (KhangInput.Submit && _selectItems.Count > 0)
+                        _selectItems[_selectIndex].onClick.Invoke();
+                }
+                else if (_activeModal == guidePanel)
+                {
+                    if (KhangInput.Submit) ShowModal(null);
+                }
+                return;
             }
+
+            // 3. Main Menu keyboard navigation (W/S, Up/Down, Enter/Space)
+            if (KhangInput.FarLane) SetMainSelection(_mainIndex - 1);
+            else if (KhangInput.NearLane) SetMainSelection(_mainIndex + 1);
+            else if (KhangInput.Submit && _mainItems.Count > 0)
+                _mainItems[_mainIndex].onClick.Invoke();
         }
 
         void Quit()

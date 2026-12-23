@@ -39,6 +39,7 @@ namespace EchoShade
 
         void Start()
         {
+            EchoShadeUITheme.EnsureEventSystem();
             var gf = GameFlow.Instance;
             bool vong = gf && gf.HasEnding ? gf.EndingVong : previewVong;
             _activeRunNumber = gf ? gf.CurrentRunNumber : 0;
@@ -124,7 +125,9 @@ namespace EchoShade
                 lineText.transform.SetParent(qGo.transform, false);
                 EchoShadeUITheme.Stretch(lineText.rectTransform, 22f, 4f, 8f, 4f);
                 if (regFont) lineText.font = regFont;
-                lineText.fontSize = 25f;
+                lineText.fontSize = 24f;
+                lineText.lineSpacing = 8f;
+                lineText.paragraphSpacing = 6f;
                 lineText.color = EchoShadeUITheme.TextPrimary;
                 lineText.alignment = TextAlignmentOptions.MidlineLeft;
                 lineText.textWrappingMode = TextWrappingModes.Normal;
@@ -188,6 +191,7 @@ namespace EchoShade
                 EchoShadeUITheme.Stretch(unseenText.rectTransform, 20f, 8f, 18f, 8f);
                 if (regFont) unseenText.font = regFont;
                 unseenText.fontSize = 17f;
+                unseenText.lineSpacing = 6f;
                 unseenText.color = EchoShadeUITheme.TextPrimary;
                 unseenText.alignment = TextAlignmentOptions.MidlineLeft;
                 unseenText.textWrappingMode = TextWrappingModes.Normal;
