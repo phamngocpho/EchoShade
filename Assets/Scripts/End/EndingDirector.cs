@@ -15,6 +15,10 @@ namespace EchoShade
         public Vector3 trainFrom, trainTo;
         public float trainSeconds = 7f;
         public Transform ghostStill;
+        public bool ghostLoop = true;
+        public float ghostShowDuration = 3.5f;
+        public float ghostFlickerDuration = 1.6f;
+        public float ghostHideDuration = 3.0f;
         [Header("Vong")]
         public Transform walker;
         public Animator walkerAnim;
@@ -51,7 +55,33 @@ namespace EchoShade
                 if (trainCar) trainCar.position = Vector3.Lerp(trainFrom, trainTo, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((_t - 1f) / trainSeconds)));
                 if (ghostStill)
                 {
-                    bool vis = _t < 4f || (_t < 6f && Mathf.Repeat(_t * 6f, 1f) > (_t - 4f) / 2f);
+                    bool vis;
+                    if (ghostLoop)
+                    {
+                        float show = Mathf.Max(0.1f, ghostShowDuration);
+                        float flick = Mathf.Max(0.1f, ghostFlickerDuration);
+                        float hide = Mathf.Max(0.1f, ghostHideDuration);
+                        float cycle = show + flick + hide;
+                        float p = Mathf.Repeat(_t, cycle);
+                        if (p < show)
+                        {
+                            // Brief materialize flicker on reappear cycles
+                            bool reappear = _t >= cycle && p < 0.5f;
+                            vis = !reappear || Mathf.Repeat(_t * 8f, 1f) < (p / 0.5f);
+                        }
+                        else if (p < show + flick)
+                        {
+                            vis = Mathf.Repeat(_t * 6f, 1f) > (p - show) / flick;
+                        }
+                        else
+                        {
+                            vis = false;
+                        }
+                    }
+                    else
+                    {
+                        vis = _t < 4f || (_t < 6f && Mathf.Repeat(_t * 6f, 1f) > (_t - 4f) / 2f);
+                    }
                     foreach (var r in _ghostRs) if (r) r.enabled = vis;
                 }
             }

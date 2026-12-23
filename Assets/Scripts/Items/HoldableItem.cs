@@ -33,7 +33,17 @@ namespace EchoShade
         [Tooltip("Vat neo co the dung de Khang nhay qua (Space sat vat).")]
         public bool vaultable = true;
 
-        [Header("Hold Pose (tuy chon)")]
+        [Header("Hand Grip (optional)")]
+        [Tooltip("Dich cuc bo theo truc cua chinh vat khi gan vao tay (de tay nam dung can thay vi tam/luoi).")]
+        public Vector3 gripLocalOffset = Vector3.zero;
+        [Tooltip("Goc xoay cuc bo cua vat trong he toa do xuong tay.")]
+        public Vector3 gripLocalEuler = Vector3.zero;
+        [Tooltip("Bat cho vat be 2 tay (vd: Crate). Khong bat cho vat 1 tay (vd: Hook).")]
+        public bool carryTwoHanded = false;
+        [Tooltip("Ty le thu nho khi dang be 2 tay (tra ve scale goc khi dat xuong).")]
+        [Range(0.4f, 1.2f)] public float heldScaleFactor = 0.85f;
+
+        [Header("Hold Pose (root-parented optional)")]
         [Tooltip("Bat de vat bam vao xuong tay phai cua Khang thay vi holdOffset mac dinh tren hong.")]
         public bool attachToRightHand = false;
         [Tooltip("Lech tu tay cam cua vat den long ban tay (theo he toa do local cua Khang, Facing=+1).")]
@@ -55,12 +65,14 @@ namespace EchoShade
         Renderer[] _renderers;
         float _fallVy;
         bool _falling;
+        Vector3 _origScale = Vector3.one;
 
         void Awake()
         {
             _timeline = GetComponent<TimelineObject>();
             _colliders = GetComponentsInChildren<Collider>(true);
             _renderers = GetComponentsInChildren<Renderer>(true);
+            _origScale = transform.localScale;
             State = startState;
             HomePosition = transform.position;
             if (State == ItemState.Anchored) AnchorPosition = transform.position;
@@ -81,14 +93,17 @@ namespace EchoShade
             if (_timeline) _timeline.FollowsClock = false; // ngung doc dong ho
             SetColliders(false); // tranh va cham voi CharacterController cua Khang
             transform.SetParent(holder, true);
-            transform.localPosition = localOffset;
-            transform.localRotation = Quaternion.identity;
+            if (carryTwoHanded)
+                transform.localScale = _origScale * heldScaleFactor;
+            transform.localRotation = Quaternion.Euler(gripLocalEuler);
+            transform.localPosition = localOffset + transform.localRotation * gripLocalOffset;
         }
 
         /// <summary>Dat xuong tai worldPos (Y duoc dua xuong mat dat). Tro thanh vat neo. Khong co dat ben duoi => roi, roi hoi vi.</summary>
         public void Place(Vector3 worldPos)
         {
             transform.SetParent(null, true);
+            transform.localScale = _origScale;
             float halfH = GetHalfHeight();
             Vector3 origin = new Vector3(worldPos.x, worldPos.y + 1.5f, worldPos.z);
             bool ground = Physics.Raycast(origin, Vector3.down, out var hit, 6f, ~0, QueryTriggerInteraction.Ignore);
@@ -109,6 +124,7 @@ namespace EchoShade
         public void ResetToTimeline()
         {
             transform.SetParent(null, true);
+            transform.localScale = _origScale;
             State = ItemState.Timeline;
             AnchorTime = -1f;
             if (_timeline) _timeline.FollowsClock = true;
@@ -144,6 +160,7 @@ namespace EchoShade
             GameLog.Info($"[Hoi vi] {name} ve diem goc ({reason}). Khong mat mau, khong tinh lan tua.");
             if (HUD.Instance) HUD.Instance.ShowSubtitle("Hồi vị: " + reason + " — vật quay về chỗ cũ.", 3f, false);
             transform.SetParent(null, true);
+            transform.localScale = _origScale;
             SetColliders(false);
             if (_timeline) _timeline.FollowsClock = false;
             Vector3 target = FreeHomeSpot();

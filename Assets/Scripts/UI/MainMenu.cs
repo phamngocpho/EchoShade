@@ -44,6 +44,11 @@ namespace EchoShade
                 volume.onValueChanged.AddListener(v => { AudioListener.volume = v; PlayerPrefs.SetFloat("ES_Volume", v); });
             }
             if (progressText) progressText.text = $"Đã mở tới màn {unlocked}/5";
+            var canvas = GetComponentInParent<Canvas>();
+            if (!canvas) canvas = FindAnyObjectByType<Canvas>();
+            if (canvas) MetaPanelUI.AttachToCanvas(canvas, false);
+            AchievementService.EnsureInitialized();
+            AchievementToastUI.Ensure();
         }
 
         void Update()

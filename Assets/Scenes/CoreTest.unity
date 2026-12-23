@@ -505,6 +505,8 @@ MonoBehaviour:
   smooth: 6
   minX: -8
   maxX: 8
+  followY: 0
+  yOffset: 4.55
 --- !u!114 &848598251
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -983,6 +985,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EchoShade.HoldableItem
   startState: 2
   pickable: 1
+  vaultable: 1
+  gripLocalOffset: {x: 0, y: 0, z: 0}
+  gripLocalEuler: {x: 0, y: 0, z: 0}
+  carryTwoHanded: 1
+  heldScaleFactor: 0.52
 --- !u!23 &949419527
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1189,6 +1196,7 @@ MonoBehaviour:
   fillImage: {fileID: 1839322279}
   label: {fileID: 1605018702}
   pausePanel: {fileID: 805493114}
+  menuScene: MainMenu
   forwardColor: {r: 0.35, g: 0.85, b: 1, a: 1}
   backwardColor: {r: 1, g: 0.55, b: 0.25, a: 1}
   frozenColor: {r: 0.8, g: 0.8, b: 0.8, a: 1}
@@ -1947,6 +1955,7 @@ MonoBehaviour:
   duration: 10
   minValidRewind: 2
   freezeBreaksRewind: 0
+  freezeResetSeconds: 1
   epsilon: 0.0005
 --- !u!4 &1986684265
 Transform:
@@ -2015,6 +2024,13 @@ MonoBehaviour:
   pickRadius: 1.3
   holdOffset: {x: 0.45, y: 0.05, z: -0.3}
   placeDistance: 1
+  attachToRightHand: 1
+  usePickupAnimation: 1
+  grabNormalizedTime: 0.48
+  grabFallbackTimeout: 0.75
+  handLocalOffset: {x: 0, y: 0, z: 0}
+  twoHandCarryOffset: {x: 0.14, y: 0.02, z: 0}
+  followHandsWhenCarrying: 1
 --- !u!114 &2038684540
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2035,6 +2051,9 @@ MonoBehaviour:
   gravity: -25
   allowAirControl: 0
   clock: {fileID: 1986684264}
+  vaultReach: 0.85
+  vaultMaxHeight: 1.25
+  vaultDuration: 0.5
 --- !u!143 &2038684541
 CharacterController:
   m_ObjectHideFlags: 0

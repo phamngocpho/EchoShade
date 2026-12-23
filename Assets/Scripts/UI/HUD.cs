@@ -22,6 +22,9 @@ namespace EchoShade
         [Tooltip("v3.1: dem Manh nho. De trong = tu tao ban sao cua TierText ngay duoi no.")]
         public TMP_Text fragmentText;
         public Color fragmentColor = new Color(0.62f, 0.85f, 1f);
+        [Tooltip("Run time man (dong lon) va tong run time (dong nho). De trong = tu tao duoi FragmentText.")]
+        public TMP_Text levelTimeText;
+        public TMP_Text totalTimeText;
 
         [TextArea] public string objective = "Mang móc qua hẻm trước khi càng máy lấy mất.";
         [TextArea] public string startLine = "Ca giao đã trễ. Lịch không có chỗ cho thư đến muộn. Hãy quay lại vạch bắt đầu.";
@@ -62,6 +65,34 @@ namespace EchoShade
             }
             MemoryStore.OnChanged += OnFragments;
             RefreshFragments();
+
+            // Auto-spawn level run time (large) and live total run time (small) right below FragmentText
+            if (!levelTimeText && fragmentText)
+            {
+                var go = Instantiate(fragmentText.gameObject, fragmentText.transform.parent);
+                go.name = "LevelRunTimeText";
+                levelTimeText = go.GetComponent<TMP_Text>();
+                var a = (RectTransform)fragmentText.transform;
+                var b = (RectTransform)go.transform;
+                b.anchoredPosition = a.anchoredPosition + new Vector2(0f, -34f);
+                levelTimeText.fontSize = 26;
+                levelTimeText.color = new Color(0.96f, 0.84f, 0.36f);
+                levelTimeText.text = "00:00.0";
+            }
+            if (!totalTimeText && levelTimeText)
+            {
+                var go = Instantiate(levelTimeText.gameObject, levelTimeText.transform.parent);
+                go.name = "TotalRunTimeText";
+                totalTimeText = go.GetComponent<TMP_Text>();
+                var a = (RectTransform)levelTimeText.transform;
+                var b = (RectTransform)go.transform;
+                b.anchoredPosition = a.anchoredPosition + new Vector2(0f, -26f);
+                totalTimeText.fontSize = 16;
+                totalTimeText.color = new Color(0.76f, 0.88f, 0.82f);
+                totalTimeText.text = "Tổng 00:00.0";
+            }
+            AchievementToastUI.Ensure();
+            GameFlow.Ensure();
         }
 
         float _fragFlashUntil;
@@ -147,6 +178,15 @@ namespace EchoShade
                 bool flash = Time.unscaledTime < _fragFlashUntil;
                 fragmentText.color = flash && Mathf.Repeat(Time.unscaledTime * 5f, 1f) > 0.5f ? Color.white : fragmentColor;
                 fragmentText.fontSize = flash ? 28 : 24;
+            }
+
+            if (levelTimeText || totalTimeText)
+            {
+                var gf = GameFlow.Instance;
+                float lvlSec = gf ? gf.LevelElapsedSeconds : 0f;
+                float totSec = gf ? gf.TotalRunSeconds : lvlSec;
+                if (levelTimeText) levelTimeText.text = LeaderboardService.FormatTime(lvlSec);
+                if (totalTimeText) totalTimeText.text = "Tổng " + LeaderboardService.FormatTime(totSec);
             }
 
             if (subtitleText && subtitleText.gameObject.activeSelf && Time.unscaledTime > _subUntil)
